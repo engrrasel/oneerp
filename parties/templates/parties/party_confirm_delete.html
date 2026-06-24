@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block title %}
+Delete Party
+{% endblock %}
+
+{% block content %}
+
+<div class="content-wrapper">
+
+
+<div class="empty-state">
+
+    <h2>Delete Party</h2>
+
+    <p>
+        Are you sure you want to delete
+        <strong>{{ party.name }}</strong>?
+    </p>
+
+    <form method="post">
+        {% csrf_token %}
+
+        <button type="submit" class="delete-btn">
+            Yes, Delete
+        </button>
+
+        <a href="{% url 'parties:party_list' %}"
+           class="edit-btn">
+            Cancel
+        </a>
+
+    </form>
+
+</div>
+
+</div>
+
+{% endblock %}

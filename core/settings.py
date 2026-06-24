@@ -49,6 +49,8 @@ INSTALLED_APPS = [
     'dashboard', 
     'wallets',
     'profiles.apps.ProfilesConfig',
+    'parties',
+    'django.contrib.humanize',
 
 
 ]

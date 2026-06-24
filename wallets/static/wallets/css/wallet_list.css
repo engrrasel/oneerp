@@ -445,7 +445,9 @@
     margin-bottom:15px;
 }
 
-/* RESPONSIVE */
+/* ==========================================
+   RESPONSIVE
+========================================== */
 
 @media (max-width:991px){
 
@@ -457,6 +459,11 @@
     .transfer-card{
         position:static;
     }
+
+}
+
+.wallet-mobile-carousel{
+    display:none;
 }
 
 @media (max-width:768px){
@@ -476,4 +483,89 @@
     .stat-card h3{
         font-size:22px;
     }
+
+    /* Desktop wallet grid hide */
+
+    .wallet-desktop-view{
+        display:none;
+    }
+
+    /* Mobile carousel show */
+
+    .wallet-mobile-carousel{
+        display:block;
+        position:relative;
+
+        height:260px;
+        margin-top:8px;
+    }
+
+    .mobile-wallet-card{
+        position:absolute;
+
+        left:0;
+        right:0;
+
+        width:92%;
+        min-height:180px;
+
+        padding:20px;
+
+        background:#fff;
+
+        border:1px solid var(--border);
+        border-radius:20px;
+
+        box-shadow:0 10px 30px rgba(15,23,42,.08);
+    }
+
+    .mobile-wallet-card:nth-child(1){
+        z-index:3;
+    }
+
+    .mobile-wallet-card:nth-child(2){
+        transform:
+            translateY(16px)
+            scale(.97);
+
+        z-index:2;
+    }
+
+    .mobile-wallet-card:nth-child(3){
+        transform:
+            translateY(32px)
+            scale(.94);
+
+        z-index:1;
+    }
+
+    .mobile-wallet-name{
+        margin-top:20px;
+
+        font-size:22px;
+        font-weight:700;
+
+        color:var(--text);
+    }
+
+    .mobile-wallet-balance{
+        margin-top:12px;
+
+        font-size:30px;
+        font-weight:800;
+
+        color:var(--primary);
+    }
+
+    .mobile-wallet-opening{
+        margin-top:12px;
+
+        font-size:14px;
+        color:var(--muted);
+    }
+
+        .transfer-card{
+        display:none;
+    }
+
 }

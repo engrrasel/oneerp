@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% load humanize %}
+{% load static %}
+
+{% block title %}
+Transaction History
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'parties/css/transaction_history.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="history-page">
+
+    <!-- Header -->
+    <div class="history-header">
+
+        <div>
+            <h2>📜 Transaction History</h2>
+            <p>View transaction details and audit trail</p>
+        </div>
+
+        <a href="{% url 'parties:party_detail' transaction.party.pk %}"
+           class="btn-back">
+            ← Back
+        </a>
+
+    </div>
+
+    <!-- Transaction Card -->
+    <div class="transaction-card">
+
+        <div class="card-title">
+            Current Transaction
+        </div>
+
+        <div class="info-grid">
+
+            <div class="info-item">
+                <span>Date</span>
+                <strong>{{ transaction.date }}</strong>
+            </div>
+
+            <div class="info-item">
+                <span>Type</span>
+
+                <strong class="
+                    {% if transaction.transaction_type == 'receive' %}
+                    text-success
+                    {% else %}
+                    text-danger
+                    {% endif %}
+                ">
+                    {{ transaction.get_transaction_type_display }}
+                </strong>
+            </div>
+
+            <div class="info-item">
+                <span>Amount</span>
+                <strong class="amount">
+                    ৳ {{ transaction.amount|floatformat:2|intcomma }}
+                </strong>
+            </div>
+
+            <div class="info-item">
+                <span>Created</span>
+                <strong>
+                    {{ transaction.created_at|date:"d M Y h:i A" }}
+                </strong>
+            </div>
+
+            <div class="info-item">
+                <span>Updated</span>
+                <strong>
+                    {{ transaction.updated_at|date:"d M Y h:i A" }}
+                </strong>
+            </div>
+
+            <div class="info-item full-width">
+                <span>Notes</span>
+                <strong>
+                    {{ transaction.notes|default:"No Notes" }}
+                </strong>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Audit Timeline -->
+    <div class="timeline-card">
+
+        <div class="card-title">
+            Audit Trail
+        </div>
+
+        {% for item in history %}
+
+        <div class="timeline-item">
+
+            <div class="timeline-dot"></div>
+
+            <div class="timeline-content">
+
+                <div class="timeline-top">
+
+                    <span class="action-badge">
+                        {{ item.action|title }}
+                    </span>
+
+                    <small>
+                        {{ item.created_at|date:"d M Y h:i A" }}
+                    </small>
+
+                </div>
+
+                <div class="timeline-body">
+
+                    <p>
+                        <strong>Type:</strong>
+                        {{ item.transaction_type|title }}
+                    </p>
+
+                    <p>
+                        <strong>Amount:</strong>
+                        ৳ {{ item.amount|floatformat:2|intcomma }}
+                    </p>
+
+                    <p>
+                        <strong>Notes:</strong>
+                        {{ item.notes|default:"-" }}
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="empty-history">
+
+            <h4>No History Found</h4>
+            <p>This transaction has no audit records.</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

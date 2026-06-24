@@ -1,0 +1,400 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% load humanize %}
+
+{% block title %}
+Party Details
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{% static 'parties/css/party_detail.css' %}">
+{% endblock %}
+
+{% block content %}
+
+<div class="party-detail-page">
+
+    <!-- Profile Card -->
+
+    <div class="profile-card">
+
+        <div class="profile-left">
+
+            <div class="avatar">
+                <i class="fas fa-user-friends"></i>
+            </div>
+
+            <div class="party-info">
+
+                <h1>
+                    {{ party.name }}
+
+                    <span class="party-badge">
+                        {{ party.get_role_display }}
+                    </span>
+                </h1>
+
+                <div class="party-meta">
+
+                    <span>
+                        <i class="fas fa-phone"></i>
+                        {{ party.phone }}
+                    </span>
+
+                    <span>
+                        <i class="fas fa-envelope"></i>
+                        {{ party.email }}
+                    </span>
+
+                    <span>
+                        <i class="fas fa-location-dot"></i>
+                        {{ party.address }}
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="action-buttons">
+
+            <a href="{% url 'parties:party_list' %}"
+               class="btn-light">
+
+                <i class="fas fa-arrow-left"></i>
+                Back
+
+            </a>
+
+            <a href="{% url 'parties:party_update' party.pk %}"
+               class="btn-primary">
+
+                <i class="fas fa-pen"></i>
+                Edit
+
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- Summary Cards -->
+
+<div class="summary-grid">
+
+    <!-- Net Balance -->
+
+    <div class="summary-card">
+
+        <div class="icon-box blue">
+            <i class="fas fa-wallet"></i>
+        </div>
+
+        <div>
+            <p>Net Balance</p>
+
+            <h3>
+                ৳ {{ net_balance|floatformat:2 }}
+            </h3>
+        </div>
+
+    </div>
+
+    <!-- Total Receive -->
+
+    <div class="summary-card">
+
+        <div class="icon-box green">
+            <i class="fas fa-arrow-down"></i>
+        </div>
+
+        <div>
+            <p>Total Receive</p>
+
+            <h3 class="text-success">
+                ৳ {{ total_receive|floatformat:2 }}
+            </h3>
+        </div>
+
+    </div>
+
+    <!-- Total Paid -->
+
+    <div class="summary-card">
+
+        <div class="icon-box red">
+            <i class="fas fa-arrow-up"></i>
+        </div>
+
+        <div>
+            <p>Total Paid</p>
+
+            <h3 class="text-danger">
+                ৳ {{ total_pay|floatformat:2 }}
+            </h3>
+        </div>
+
+    </div>
+
+    <!-- Status -->
+
+    <div class="summary-card">
+
+        {% if status == 'Receivable' %}
+
+            <div class="icon-box green">
+                <i class="fas fa-hand-holding-dollar"></i>
+            </div>
+
+        {% elif status == 'Payable' %}
+
+            <div class="icon-box red">
+                <i class="fas fa-money-bill-wave"></i>
+            </div>
+
+        {% else %}
+
+            <div class="icon-box blue">
+                <i class="fas fa-check-circle"></i>
+            </div>
+
+        {% endif %}
+
+        <div>
+
+            <p>Status</p>
+
+            {% if status == 'Receivable' %}
+
+                <h3 class="text-success">
+                    Receivable
+                    ৳ {{ status_amount|floatformat:2 }}
+                </h3>
+
+            {% elif status == 'Payable' %}
+
+                <h3 class="text-danger">
+                    Payable
+                    ৳ {{ status_amount|floatformat:2 }}
+                </h3>
+
+            {% else %}
+
+                <h3>
+                    Settled
+                </h3>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+    <!-- Content -->
+
+    <div class="content-grid">
+
+        <!-- Transactions -->
+
+        <div class="card">
+
+            <div class="card-header">
+                <h3>Transaction History</h3>
+            </div>
+
+            <div class="table-responsive">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Amount</th>
+                            <th>Notes</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    {% for transaction in transactions %}
+
+                        <tr>
+
+                            <td>{{ transaction.date }}</td>
+
+                            <td>
+                                <span class="badge
+                                    {% if transaction.transaction_type == 'receive' %}
+                                        receive
+                                    {% else %}
+                                        pay
+                                    {% endif %}
+                                ">
+                                    {{ transaction.get_transaction_type_display }}
+                                </span>
+                            </td>
+
+                            <td>
+                                ৳ {{ transaction.amount }}
+                            </td>
+
+                            <td>
+                                {{ transaction.notes|default:"-" }}
+                            </td>
+
+                            <td>
+
+                            <td>
+
+                                <div class="action-group">
+
+                                    <a href="{% url 'parties:transaction_history' transaction.pk %}"
+                                    class="btn-history"
+                                    title="History">
+
+                                        <i class="fas fa-clock-rotate-left"></i>
+
+                                    </a>
+
+                                    <a href="{% url 'parties:transaction_update' transaction.pk %}"
+                                    class="btn-edit"
+                                    title="Edit">
+
+                                        <i class="fas fa-pen"></i>
+
+                                    </a>
+
+                                    <a href="{% url 'parties:transaction_delete' transaction.pk %}"
+                                    class="btn-delete"
+                                    title="Delete"
+                                    onclick="return confirm('Are you sure?')">
+
+                                        <i class="fas fa-trash"></i>
+
+                                    </a>
+
+                                </div>
+
+                            </td>
+
+                            </td>
+
+                        </tr>
+
+                    {% empty %}
+
+                        <tr>
+
+                            <td colspan="5">
+
+                                <div class="empty-state">
+
+                                    <i class="fas fa-folder-open"></i>
+
+                                    <h4>
+                                        No Transactions Found
+                                    </h4>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+
+        <!-- Add Transaction -->
+
+        <div class="card sticky-card">
+
+            <div class="card-header">
+
+                <h3>
+
+                    {% if edit_mode %}
+                        Edit Transaction
+                    {% else %}
+                        Add Transaction
+                    {% endif %}
+
+                </h3>
+
+            </div>
+
+            <form method="post">
+                {% csrf_token %}
+
+                <div class="form-group">
+                    <label>Transaction Type</label>
+                    {{ transaction_form.transaction_type }}
+                </div>
+
+                <div class="form-group">
+                    <label>Amount</label>
+                    {{ transaction_form.amount }}
+                </div>
+
+                <div class="form-group">
+                    <label>Date</label>
+                    {{ transaction_form.date }}
+                </div>
+
+                <div class="form-group">
+                    <label>Note</label>
+                    {{ transaction_form.notes }}
+                </div>
+
+                <button type="submit" class="save-btn">
+
+                    {% if edit_mode %}
+                        <i class="fas fa-pen"></i>
+                        Update Transaction
+                    {% else %}
+                        <i class="fas fa-save"></i>
+                        Save Transaction
+                    {% endif %}
+
+                </button>
+
+                {% if edit_mode %}
+
+                <a href="{% url 'parties:party_detail' party.pk %}"
+                class="cancel-btn">
+
+                    Cancel Edit
+
+                </a>
+
+
+                {% endif %}
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'parties/js/party_detail.js' %}"></script>
+{% endblock %}

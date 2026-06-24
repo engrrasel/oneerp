@@ -6,482 +6,203 @@
 {% endblock %}
 
 {% block content %}
-
 <div class="wallet-page">
 
-    <!-- Page Header -->
-
     <div class="wallet-header">
-
         <div>
             <h2>Wallet Management</h2>
-            <p>
-                Manage all your wallets and balances
-            </p>
+            <p>Manage all your wallets and balances</p>
         </div>
-
-        <a
-            href="{% url 'wallet_add' %}"
-            class="btn-add-wallet">
-
-            <i class="fas fa-plus"></i>
-            Add Wallet
-
+        <a href="{% url 'wallet_add' %}" class="btn-add-wallet">
+            <i class="fas fa-plus"></i> Add Wallet
         </a>
-
     </div>
-
-    <!-- Stats -->
 
     <div class="row g-3 mb-4">
-
         <div class="col-6 col-xl-3">
-
             <div class="stat-card">
-
                 <span>Total Wallets</span>
-
-                <h3>
-                    {{ wallet_count }}
-                </h3>
-
+                <h3>{{ wallet_count }}</h3>
             </div>
-
         </div>
 
         <div class="col-6 col-xl-3">
-
             <div class="stat-card">
-
                 <span>Total Balance</span>
-
-                <h3>
-                    ৳ {{ total_balance|floatformat:2 }}
-                </h3>
-
+                <h3>৳ {{ total_balance|floatformat:2 }}</h3>
             </div>
-
         </div>
-
-        <div class="col-6 col-xl-3">
-
-            <div class="stat-card">
-
-                <span>Active Wallets</span>
-
-                <h3>
-                    {{ wallet_count }}
-                </h3>
-
-            </div>
-
-        </div>
-
-        <div class="col-6 col-xl-3">
-
-            <div class="stat-card">
-
-                <span>Status</span>
-
-                <h3>
-                    Active
-                </h3>
-
-            </div>
-
-        </div>
-
     </div>
-
-    <!-- Main Content -->
 
     <div class="row g-4">
-
-        <!-- Wallet List -->
-
         <div class="col-lg-9">
-
             <div class="wallet-section">
-
-            <div class="section-header">
-
-            <div class="wallet-tabs">
-
-                <a
-                    href="?group=personal&status=active"
-                    class="wallet-tab {% if selected_group == 'personal' and status == 'active' %}active{% endif %}">
-
-                    <i class="fas fa-user"></i>
-                    My Wallets
-
-                </a>
-
-                <a
-                    href="?group=business&status=active"
-                    class="wallet-tab {% if selected_group == 'business' and status == 'active' %}active{% endif %}">
-
-                    <i class="fas fa-briefcase"></i>
-                    Business Wallets
-
-                </a>
-
-                <a
-                    href="?status=archived"
-                    class="wallet-tab {% if status == 'archived' %}active{% endif %}">
-
-                    <i class="fas fa-box-archive"></i>
-                    Archived
-
-                </a>
-
-            </div>
-
-            </div>
-
-                <div class="row g-3">
-
-                    {% for wallet in wallets %}
-
-                    
-
-                    <div class="col-xl-4 col-lg-6">
-                        
-                    <div
-                        class="wallet-card"
-                        onclick="window.location='{% url 'wallet_detail' wallet.id %}'">
-
-                        <div class="wallet-ribbon {{ wallet.wallet_group }}">
-                            {% if wallet.wallet_group == 'business' %}
-                                Business
-                            {% else %}
-                                Personal
-                            {% endif %}
-                        </div>
-
-                        <div class="wallet-top">
-                                            
-
-
-                                <div class="wallet-icon">
-
-                                    <i class="fas fa-wallet"></i>
-
-                                </div>
-
-                        <div class="wallet-actions">
-
-                            {% if status == 'archived' %}
-
-                            <a
-                                href="{% url 'wallet_restore' wallet.id %}?next={{ request.get_full_path|urlencode }}"
-                                class="restore-btn"
-                                onclick="event.stopPropagation();">
-                                    <i class="fas fa-rotate-left"></i>
-
-                                </a>
-
-                            {% else %}
-
-                                <a
-                                    href="{% url 'wallet_edit' wallet.id %}"
-                                    class="edit-btn"
-                                    onclick="event.stopPropagation();">
-
-                                    <i class="fas fa-pen"></i>
-
-                                </a>
-
-                                <form
-                                    method="POST"
-                                    action="{% url 'wallet_delete' wallet.id %}"
-                                    onclick="event.stopPropagation();">
-
-                                    {% csrf_token %}
-
-                                        <input
-                                        type="hidden"
-                                        name="next"
-                                        value="{{ request.get_full_path }}">
-
-                                    <button
-                                        type="submit"
-                                        class="delete-btn"
-                                        onclick="return confirm('Archive this wallet?');">
-
-                                        <i class="fas fa-box-archive"></i>
-
-                                    </button>
-
-                                </form>
-
-                            {% endif %}
-
-                        </div>
-
-                            </div>
-
-                            <div class="wallet-name">
-
-                                {{ wallet.name }}
-
-                            </div>
-
-                            <div class="wallet-label">
-
-                                Current Balance
-
-                            </div>
-
-                            <div class="wallet-balance">
-
-                                ৳ {{ wallet.current_balance|floatformat:2 }}
-
-                            </div>
-
-                            <div class="wallet-footer">
-
-                                Opening Balance
-
-                                <span>
-
-                                    ৳ {{ wallet.opening_balance|floatformat:2 }}
-
-                                </span>
-
-                            </div>
-
-                        </div>
-
+                <div class="section-header">
+                    <div class="wallet-tabs">
+                        <a href="?group=personal&status=active" class="wallet-tab {% if selected_group == 'personal' and status == 'active' %}active{% endif %}">
+                            <i class="fas fa-user"></i> My Wallets
+                        </a>
+                        <a href="?group=business&status=active" class="wallet-tab {% if selected_group == 'business' and status == 'active' %}active{% endif %}">
+                            <i class="fas fa-briefcase"></i> Business Wallets
+                        </a>
+                        <a href="?status=archived" class="wallet-tab {% if status == 'archived' %}active{% endif %}">
+                            <i class="fas fa-box-archive"></i> Archived
+                        </a>
                     </div>
-
-                    {% empty %}
-
-                    <div class="col-12">
-
-                        <div class="empty-box">
-
-                            <i class="fas fa-wallet"></i>
-
-                            <h4>
-                                No Wallet Found
-                            </h4>
-
-                            <p>
-                                Create your first wallet to get started.
-                            </p>
-
-
-
-                        </div>
-
-                    </div>
-
-                    {% endfor %}
-
                 </div>
 
+                <div class="wallet-desktop-view">
+                    <div class="row g-3 wallet-list-row">
+                        {% for wallet in wallets %}
+                        <div class="col-xl-4 col-lg-6">
+                            <div class="wallet-card" onclick="window.location='{% url 'wallet_detail' wallet.id %}'">
+                                <div class="wallet-ribbon {{ wallet.wallet_group }}">
+                                    {% if wallet.wallet_group == 'business' %}Business{% else %}Personal{% endif %}
+                                </div>
+
+                                <div class="wallet-top">
+                                    <div class="wallet-icon">
+                                        <i class="fas fa-wallet"></i>
+                                    </div>
+                                    <div class="wallet-actions">
+                                        {% if status == 'archived' %}
+                                        <a href="{% url 'wallet_restore' wallet.id %}?next={{ request.get_full_path|urlencode }}" class="restore-btn" onclick="event.stopPropagation();">
+                                            <i class="fas fa-rotate-left"></i>
+                                        </a>
+                                        {% else %}
+                                        <a href="{% url 'wallet_edit' wallet.id %}" class="edit-btn" onclick="event.stopPropagation();">
+                                            <i class="fas fa-pen"></i>
+                                        </a>
+                                        <form method="POST" action="{% url 'wallet_delete' wallet.id %}" onclick="event.stopPropagation();">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="delete-btn" onclick="return confirm('Archive this wallet?');">
+                                                <i class="fas fa-box-archive"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="wallet-name">{{ wallet.name }}</div>
+                                <div class="wallet-label">Current Balance</div>
+                                <div class="wallet-balance">৳ {{ wallet.current_balance|floatformat:2 }}</div>
+                                <div class="wallet-footer">
+                                    Opening Balance
+                                    <span>৳ {{ wallet.opening_balance|floatformat:2 }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="col-12">
+                            <div class="empty-box">
+                                <i class="fas fa-wallet"></i>
+                                <h4>No Wallet Found</h4>
+                                <p>Create your first wallet to get started.</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="wallet-mobile-carousel">
+                    {% for wallet in wallets %}
+                    <div class="mobile-wallet-card">
+                        <div class="wallet-ribbon {{ wallet.wallet_group }}">
+                            {% if wallet.wallet_group == 'business' %}Business{% else %}Personal{% endif %}
+                        </div>
+                        <div class="mobile-wallet-name">{{ wallet.name }}</div>
+                        <div class="mobile-wallet-balance">৳ {{ wallet.current_balance|floatformat:2 }}</div>
+                        <div class="mobile-wallet-opening">Opening: ৳ {{ wallet.opening_balance|floatformat:2 }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
             </div>
-
         </div>
-
-        <!-- Quick Transfer -->
 
         <div class="col-lg-3">
-
             <div class="transfer-card">
-
-                <h5>
-                    Quick Transfer
-                </h5>
-
-
-                <form
-                    method="POST"
-                    action="{% url 'transfer_add' %}">
+                <h5>Quick Transfer</h5>
+                <form method="POST" action="{% url 'transfer_add' %}">
                     {% csrf_token %}
-
+                    
                     <div class="mb-3">
-
-                        <label class="form-label">
-                            Transfer Type
-                        </label>
-
-                        <select
-                            id="transfer_type"
-                            name="transfer_type"
-                            class="form-select">
-
-                            <option value="pp">
-                                Personal → Personal
-                            </option>
-
-                            <option value="pb">
-                                Personal → Business
-                            </option>
-
-                            <option value="bb">
-                                Business → Business
-                            </option>
-
-                            <option value="bp">
-                                Business → Personal
-                            </option>
-
+                        <label class="form-label">Transfer Type</label>
+                        <select id="transfer_type" name="transfer_type" class="form-select">
+                            <option value="pp">Personal → Personal</option>
+                            <option value="pb">Personal → Business</option>
+                            <option value="bb">Business → Business</option>
+                            <option value="bp">Business → Personal</option>
                         </select>
-
                     </div>
 
                     <div class="mb-3">
-
-                        <label class="form-label">
-                            From Wallet
-                        </label>
-
-                        <select
-                            id="send_from"
-                            name="send_from"
-                            class="form-select"
-                            required>
-
-                            <option value="">
-                                Select Wallet
-                            </option>
-
+                        <label class="form-label">From Wallet</label>
+                        <select id="send_from" name="send_from" class="form-select" required>
+                            <option value="">Select Wallet</option>
                             {% for wallet in wallets %}
-
-                            <option value="{{ wallet.id }}">
-
-                                {{ wallet.name }}
-
-                            </option>
-
+                            <option value="{{ wallet.id }}">{{ wallet.name }}</option>
                             {% endfor %}
-
                         </select>
-
                     </div>
-                    <div
-                        id="from_wallet_info"
-                        class="wallet-info-card"
-                        style="display:none;">
 
+                    <div id="from_wallet_info" class="wallet-info-card" style="display:none;">
                         <div class="wallet-info-row">
-
                             <span>Account No</span>
-
-                            <strong id="from_account_no">
-                                -
-                            </strong>
-
+                            <strong id="from_account_no">-</strong>
                         </div>
-
                         <div class="wallet-info-row">
-
                             <span>Balance</span>
-
-                            <strong id="from_balance">
-                                ৳0.00
-                            </strong>
-
+                            <strong id="from_balance">৳0.00</strong>
                         </div>
-
                     </div>
 
-
                     <div class="mb-3">
-
-                        <label class="form-label">
-                            To Wallet
-                        </label>
-
-                        <select
-                            id="send_to"
-                            name="send_to"
-                            class="form-select"
-                            required>
-
-                            <option value="">
-                                Select Wallet
-                            </option>
+                        <label class="form-label">To Wallet</label>
+                        <select id="send_to" name="send_to" class="form-select" required>
+                            <option value="">Select Wallet</option>
                             {% for wallet in wallets %}
-                            <option value="{{ wallet.id }}">
-                                {{ wallet.name }}
-                                | {{ wallet.account_number }}
-                                | ৳{{ wallet.current_balance|floatformat:2 }}
-                            </option>
+                            <option value="{{ wallet.id }}">{{ wallet.name }} | {{ wallet.account_number }} | ৳{{ wallet.current_balance|floatformat:2 }}</option>
                             {% endfor %}
-
                         </select>
-
                     </div>
 
                     <div class="mb-3">
-
-                        <label class="form-label">
-                            Amount
-                        </label>
-
-                        <input
-                            type="number"
-                            name="amount"
-                            class="form-control"
-                            placeholder="Enter amount"
-                            required>
-
+                        <label class="form-label">Amount</label>
+                        <input type="number" name="amount" class="form-control" placeholder="Enter amount" required>
                     </div>
 
-                    <button
-                        type="submit"
-                        class="btn-transfer">
-
-                        Send Money
-
-                    </button>
-
+                    <button type="submit" class="btn-transfer">Send Money</button>
                 </form>
-
             </div>
-
         </div>
-
     </div>
-
 </div>
-
 {% endblock %}
 
-
 {% block extra_js %}
-
 <script>
+    window.personalWallets = [
+        {% for wallet in personal_wallets %}
+        {
+            id: "{{ wallet.id }}",
+            name: "{{ wallet.name|escapejs }}",
+            account_number: "{{ wallet.account_number|default:''|escapejs }}",
+            balance: "{{ wallet.current_balance }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
 
-window.personalWallets = [
-{% for wallet in personal_wallets %}
-{
-    id: "{{ wallet.id }}",
-    name: "{{ wallet.name|escapejs }}",
-    account_number: "{{ wallet.account_number|default:''|escapejs }}",
-    balance: "{{ wallet.current_balance }}"
-}
-{% if not forloop.last %},{% endif %}
-{% endfor %}
-];
-
-
-window.businessWallets = [
-{% for wallet in business_wallets %}
-{
-    id: "{{ wallet.id }}",
-    name: "{{ wallet.name|escapejs }}",
-    account_number: "{{ wallet.account_number|default:''|escapejs }}",
-    balance: "{{ wallet.current_balance }}"
-}
-{% if not forloop.last %},{% endif %}
-{% endfor %}
-];
-
+    window.businessWallets = [
+        {% for wallet in business_wallets %}
+        {
+            id: "{{ wallet.id }}",
+            name: "{{ wallet.name|escapejs }}",
+            account_number: "{{ wallet.account_number|default:''|escapejs }}",
+            balance: "{{ wallet.current_balance }}"
+        }{% if not forloop.last %},{% endif %}
+        {% endfor %}
+    ];
 </script>
-
 <script src="{% static 'wallets/js/wallet_list.js' %}"></script>
-
 {% endblock %}
