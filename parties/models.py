@@ -45,6 +45,17 @@ class Party(models.Model):
         default=0
     )
 
+    OPENING_TYPES = (
+        ('receivable', 'Receivable'),
+        ('payable', 'Payable'),
+    )
+
+    opening_type = models.CharField(
+        max_length=20,
+        choices=OPENING_TYPES,
+        default='receivable'
+    )
+
     notes = models.TextField(
         blank=True
     )
@@ -67,11 +78,13 @@ class Party(models.Model):
     def __str__(self):
         return self.name
     
+
 class Transaction(models.Model):
 
+    # ওয়ালেটের সিঙ্কের সুবিধার জন্য চয়েসেসগুলোর ডাটাবেজ ভ্যালু income/expense এ আপডেট করা হলো
     TRANSACTION_TYPES = (
-        ('receive', 'Receive'),
-        ('pay', 'Pay'),
+        ('income', 'Receive'),
+        ('expense', 'Pay'),
     )
 
     party = models.ForeignKey(
@@ -90,11 +103,32 @@ class Transaction(models.Model):
         decimal_places=2
     )
 
+    # ১. ওয়ালেট অ্যাপের সাথে ForeignKey সম্পর্ক স্থাপন
+    wallet = models.ForeignKey(
+        'wallets.Wallet', 
+        on_delete=models.PROTECT, 
+        related_name='party_transactions', # ওয়ালেট মডেলে যেন কনফ্লিক্ট না করে
+        null=True,
+        blank=True
+    )
+
+    # ২. ইনভয়েস নাম্বারের জন্য নতুন ফিল্ড
+    invoice_number = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True
+    )
+
     notes = models.TextField(
         blank=True
     )
 
     date = models.DateField()
+
+    # ওয়ালেট প্রোপার্টির সুরক্ষার জন্য সফট ডিলিট ফ্ল্যাগ (যদি ডিলিট হিস্ট্রি রাখতে চান)
+    is_deleted = models.BooleanField(
+        default=False
+    )
 
     created_at = models.DateTimeField(
         auto_now_add=True
@@ -105,7 +139,7 @@ class Transaction(models.Model):
     )
 
     def __str__(self):
-        return f"{self.party.name} - {self.amount}"
+        return f"{self.party.name} - {self.amount} ({self.get_transaction_type_display()})"
     
 
 class TransactionHistory(models.Model):

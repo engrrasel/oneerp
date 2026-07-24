@@ -41,7 +41,7 @@ Add Transaction
 
         </div>
 
-        <!-- Account -->
+        <!-- Wallet -->
 
         <div class="mb-3">
 
@@ -67,6 +67,50 @@ Add Transaction
                 {% endfor %}
 
             </select>
+
+        </div>
+
+        <!-- Party -->
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Party
+            </label>
+
+            <select
+                name="party"
+                class="form-select">
+
+                <option value="">
+                    Select Party (Optional)
+                </option>
+
+                {% for party in parties %}
+
+                <option value="{{ party.id }}">
+                    {{ party.name }}
+                </option>
+
+                {% endfor %}
+
+            </select>
+
+        </div>
+
+        <!-- Invoice Number -->
+
+        <div class="mb-3">
+
+            <label class="form-label">
+                Invoice Number
+            </label>
+
+            <input
+                type="text"
+                name="invoice_number"
+                class="form-control"
+                placeholder="Invoice Number">
 
         </div>
 

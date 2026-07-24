@@ -34,7 +34,7 @@ Transactions
 
     </div>
 
-    <table class="table">
+    <table class="table table-hover align-middle">
 
         <thead>
 
@@ -42,11 +42,17 @@ Transactions
 
                 <th>Date</th>
 
+                <th>Party</th>
+
+                <th>Invoice</th>
+
                 <th>Category</th>
+
+                <th>Wallet</th>
 
                 <th>Type</th>
 
-                <th>Amount</th>
+                <th class="text-end">Amount</th>
 
                 <th>Actions</th>
 
@@ -65,14 +71,48 @@ Transactions
                 </td>
 
                 <td>
+                    {% if transaction.party %}
+                        {{ transaction.party.name }}
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+
+                <td>
+                    {% if transaction.invoice_number %}
+                        {{ transaction.invoice_number }}
+                    {% else %}
+                        <span class="text-muted">—</span>
+                    {% endif %}
+                </td>
+
+                <td>
                     {{ transaction.category.name }}
                 </td>
 
                 <td>
-                    {{ transaction.transaction_type|title }}
+                    {{ transaction.wallet.name }}
                 </td>
 
                 <td>
+
+                    {% if transaction.transaction_type == 'income' %}
+
+                        <span class="badge bg-success">
+                            Income
+                        </span>
+
+                    {% else %}
+
+                        <span class="badge bg-danger">
+                            Expense
+                        </span>
+
+                    {% endif %}
+
+                </td>
+
+                <td class="text-end">
                     ৳ {{ transaction.amount }}
                 </td>
 
@@ -107,7 +147,7 @@ Transactions
 
             <tr>
 
-                <td colspan="5">
+                <td colspan="8" class="text-center">
 
                     No transactions found.
 

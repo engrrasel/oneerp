@@ -6,6 +6,7 @@ from django.core.validators import MinValueValidator
 
 from expenses.models import Category
 from wallets.models import Wallet
+from parties.models import Party
 
 
 class Transaction(models.Model):
@@ -31,6 +32,20 @@ class Transaction(models.Model):
         Wallet,
         on_delete=models.PROTECT,
         related_name='transactions'
+    )
+
+    party = models.ForeignKey(
+        Party,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='expense_transactions'
+    )
+
+    invoice_number = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True
     )
 
     transaction_type = models.CharField(
@@ -124,6 +139,11 @@ class Transaction(models.Model):
                 {'wallet': 'Invalid wallet selected.'}
             )
 
+        if self.party and self.party.user != self.user:
+            raise ValidationError(
+                {'party': 'Invalid party selected.'}
+            )
+
         if self.amount is None:
             raise ValidationError(
                 {'amount': 'Amount is required.'}
@@ -144,7 +164,7 @@ class Transaction(models.Model):
                     'Future dates are not allowed.'
                 }
             )
-        
+
         if self.transaction_type == 'expense':
 
             wallet_balance = self.wallet.current_balance
@@ -162,34 +182,28 @@ class Transaction(models.Model):
 
         self.full_clean()
 
-        super().save(
-            *args,
-            **kwargs
-        )
+        super().save(*args, **kwargs)
 
     def soft_delete(self, user=None):
 
         self.is_deleted = True
-
         self.deleted_at = timezone.now()
-
         self.deleted_by = user
-
         self.save()
 
     def restore(self):
 
         self.is_deleted = False
-
         self.deleted_at = None
-
         self.deleted_by = None
-
         self.save()
 
     def __str__(self):
 
+        party = self.party.name if self.party else "No Party"
+
         return (
+            f"{party} | "
             f"{self.get_transaction_type_display()} | "
             f"{self.wallet.name} | "
             f"{self.amount}"
@@ -240,10 +254,7 @@ class TransactionHistory(models.Model):
         ordering = ['-changed_at']
 
     def __str__(self):
-
-        return (
-            f"History #{self.transaction_id}"
-        )
+        return f"History #{self.transaction_id}"
 
 
 class AuditLog(models.Model):
@@ -283,8 +294,4 @@ class AuditLog(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-
-        return (
-            f"{self.action} - "
-            f"{self.transaction_id}"
-        )
+        return f"{self.action} - {self.transaction_id}"

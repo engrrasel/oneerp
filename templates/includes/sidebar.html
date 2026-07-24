@@ -81,6 +81,38 @@
 
 </li>
 
+<li class="flyout-menu">
+
+    <a
+        href="javascript:void(0)"
+        class="nav-item {% if active_tab == 'parties' %}active{% endif %}">
+
+        <i class="fas fa-users"></i>
+
+        <span>Parties</span>
+
+        <i class="fas fa-chevron-right arrow"></i>
+
+    </a>
+
+    <ul class="flyout-submenu">
+
+        <li>
+            <a href="{% url 'parties:party_list' %}">
+                All Parties
+            </a>
+        </li>
+
+        <li>
+            <a href="{% url 'parties:party_create' %}">
+                Add Party
+            </a>
+        </li>
+
+    </ul>
+
+</li>
+
         <!-- Categories -->
 
         <li>

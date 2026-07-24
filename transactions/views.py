@@ -4,6 +4,7 @@ from django.shortcuts import (
     get_object_or_404
 )
 
+from parties.models import Party
 
 from wallets.models import Wallet
 from django.contrib.auth.decorators import login_required
@@ -81,6 +82,11 @@ def transaction_add(request):
         is_active=True
     )
 
+    parties = Party.objects.filter(
+        user=request.user,
+        is_active=True
+    )
+
     if request.method == 'POST':
 
         try:
@@ -99,6 +105,14 @@ def transaction_add(request):
 
                     wallet_id=request.POST.get(
                         'wallet'
+                    ),
+
+                    party_id=request.POST.get(
+                        'party'
+                    ) or None,
+
+                    invoice_number=request.POST.get(
+                        'invoice_number'
                     ),
 
                     transaction_type=request.POST.get(
@@ -174,6 +188,7 @@ def transaction_add(request):
             'active_tab': 'transactions',
             'categories': categories,
             'wallets': wallets,
+            'parties': parties,
         }
     )
 
@@ -193,7 +208,13 @@ def transaction_edit(request, pk):
     )
 
     wallets = Wallet.objects.filter(
-        user=request.user
+        user=request.user,
+        is_active=True
+    )
+
+    parties = Party.objects.filter(
+        user=request.user,
+        is_active=True
     )
 
     if request.method == 'POST':
@@ -224,6 +245,14 @@ def transaction_edit(request, pk):
 
                 transaction.wallet_id = request.POST.get(
                     'wallet'
+                )
+
+                transaction.party_id = request.POST.get(
+                    'party'
+                ) or None
+
+                transaction.invoice_number = request.POST.get(
+                    'invoice_number'
                 )
 
                 transaction.transaction_type = request.POST.get(
@@ -318,9 +347,9 @@ def transaction_edit(request, pk):
             'transaction': transaction,
             'categories': categories,
             'wallets': wallets,
+            'parties': parties,
         }
     )
-
 
 @login_required
 def transaction_delete(request, pk):

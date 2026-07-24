@@ -1,16 +1,14 @@
 from django import forms
-from .models import Party
-
 from django.utils import timezone
-from .models import Transaction
-
-
+from .models import Party
+from transactions.models import Transaction
+from wallets.models import Wallet  # ওয়ালেট মডেলটি ইম্পোর্ট করা হলো
+from expenses.models import Category
 
 class PartyForm(forms.ModelForm):
 
     class Meta:
         model = Party
-
         fields = [
             'role',
             'name',
@@ -18,26 +16,27 @@ class PartyForm(forms.ModelForm):
             'email',
             'address',
             'opening_balance',
+            'opening_type',
             'notes',
             'is_active',
         ]
-
         widgets = {
-            'address': forms.Textarea(
-                attrs={'rows': 3}
-            ),
-
-            'notes': forms.Textarea(
-                attrs={'rows': 3}
-            ),
+            'address': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Enter address...'}),
+            'notes': forms.Textarea(attrs={'class': 'form-control', 'rows': 3, 'placeholder': 'Optional notes...'}),
+            'name': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Enter party name'}),
+            'phone': forms.TextInput(attrs={'class': 'form-control', 'placeholder': 'Phone number'}),
+            'email': forms.EmailInput(attrs={'class': 'form-control', 'placeholder': 'Email address'}),
         }
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
 
-
-
-
-
-
+        # লুপ ব্যবহার করে সব ফিল্ডে একসাথে 'form-control' ক্লাস দেওয়া হয়েছে
+        for field_name, field in self.fields.items():
+            if field_name not in ['address', 'notes']:  # এগুলো উইজেটেই ডিফাইন করা আছে
+                field.widget.attrs.update({'class': 'form-control'})
+        
+        self.fields['opening_balance'].widget.attrs.update({'placeholder': '0.00'})
 
 class TransactionForm(forms.ModelForm):
 
@@ -46,9 +45,12 @@ class TransactionForm(forms.ModelForm):
 
         fields = [
             'transaction_type',
+            'wallet',
+            'category',
+            'invoice_number',
             'amount',
-            'date',
-            'notes'
+            'transaction_date',
+            'note',
         ]
 
         widgets = {
@@ -56,26 +58,86 @@ class TransactionForm(forms.ModelForm):
                 attrs={'class': 'form-control'}
             ),
 
-            'amount': forms.NumberInput(
+            'wallet': forms.Select(
                 attrs={'class': 'form-control'}
             ),
 
-            'date': forms.DateInput(
+            'category': forms.Select(
+                attrs={'class': 'form-control'}
+            ),
+
+            'invoice_number': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'e.g. INV-2026-001'
+                }
+            ),
+
+            'amount': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': '0.00'
+                }
+            ),
+
+            'transaction_date': forms.DateInput(
                 attrs={
                     'class': 'form-control',
                     'type': 'date'
                 }
             ),
 
-            'notes': forms.Textarea(
+            'note': forms.Textarea(
                 attrs={
                     'class': 'form-control',
-                    'rows': 3
+                    'rows': 3,
+                    'placeholder': 'Write a brief note...'
                 }
             ),
         }
 
     def __init__(self, *args, **kwargs):
+
+        user = kwargs.pop('user', None)
+
         super().__init__(*args, **kwargs)
 
-        self.fields['date'].initial = timezone.localdate()
+        if user:
+
+            self.fields['wallet'].queryset = Wallet.objects.filter(
+                user=user,
+                is_active=True
+            )
+
+            self.fields['category'].queryset = Category.objects.filter(
+                user=user
+            )
+
+        self.fields['wallet'].empty_label = (
+            "Select Wallet / Account"
+        )
+
+        self.fields['category'].empty_label = (
+            "Select Category"
+        )
+
+        choices = list(
+            self.fields['transaction_type'].choices
+        )
+
+        if choices and choices[0][0] == '':
+
+            choices[0] = (
+                '',
+                'Select Transaction Type'
+            )
+
+            self.fields['transaction_type'].choices = choices
+
+        if not self.instance.pk:
+
+            self.fields['transaction_date'].initial = (
+                timezone.localtime(
+                    timezone.now()
+                ).date()
+            )

@@ -1,6 +1,13 @@
 from datetime import date
 from decimal import Decimal
 
+# wallets/views.py এর একদম উপরে ইম্পোর্ট সেকশনে যোগ করুন
+from transactions.models import Transaction
+from parties.models import Transaction as PartyTransaction  # নিউ ইম্পোর্ট
+
+from transactions.models import Transaction
+from parties.models import Transaction as PartyTransaction  # এই নতুন ইম্পোর্টটি যুক্ত করুন
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import models
@@ -285,6 +292,9 @@ def wallet_restore(request, pk):
     return redirect('wallet_list')
 
 
+
+# ... বাকি কোড ...
+
 @login_required
 def wallet_detail(request, pk):
 
@@ -294,140 +304,112 @@ def wallet_detail(request, pk):
         user=request.user
     )
 
-    transactions = (
+    # ১. সাধারণ লেনদেনগুলো নিয়ে আসা
+    normal_transactions = (
         Transaction.objects
-        .filter(
-            wallet=wallet,
-            is_deleted=False
-        )
-        .select_related(
-            'category'
-        )
+        .filter(wallet=wallet, is_deleted=False)
+        .select_related('category')
     )
 
-    start_date = request.GET.get(
-        'start_date'
-    )
+    # ২. পার্টি অ্যাপের লেনদেনগুলো নিয়ে আসা (যদি এক্সিস্ট করে)
+    try:
+        party_transactions = PartyTransaction.objects.filter(wallet=wallet, is_deleted=False).select_related('party')
+    except:
+        party_transactions = PartyTransaction.objects.none()
 
-    end_date = request.GET.get(
-        'end_date'
-    )
+    # দুটি কোয়েরিসেটকে পাইথনের লিস্টে কনভার্ট করে কম্বাইন বা মার্জ করা
+    combined_list = list(normal_transactions) + list(party_transactions)
 
-    transaction_type = request.GET.get(
-        'type'
-    )
+    # 🎯 ভিউ লেভেলেই ডাইনামিক ফিল্ড ইউনিফর্ম করা (যাতে টেমপ্লেট কোনো Missing Key এরর না দেয়)
+    for tx in combined_list:
+        if hasattr(tx, 'transaction_date'):
+            # সাধারণ ট্রানজেকশনের জন্য
+            tx.display_date = tx.transaction_date
+            tx.party_name = None
+            tx.invoice_no = getattr(tx, 'invoice_number', '-')
+            tx.display_note = getattr(tx, 'note', '') or ''
+        else:
+            # পার্টি ট্রানজেকশনের জন্য
+            tx.display_date = tx.date
+            tx.party_name = tx.party.name if hasattr(tx, 'party') and tx.party else None
+            tx.invoice_no = tx.invoice_number if tx.invoice_number else '-'
+            tx.display_note = getattr(tx, 'notes', '') or ''
 
-    search = request.GET.get(
-        'search'
-    )
+    # তারিখ ফিল্টারিং (start_date & end_date)
+    start_date = request.GET.get('start_date')
+    end_date = request.GET.get('end_date')
+    transaction_type = request.GET.get('type')
+    search = request.GET.get('search')
 
     if start_date:
-
-        transactions = transactions.filter(
-            transaction_date__gte=start_date
-        )
+        combined_list = [tx for tx in combined_list if str(tx.display_date) >= start_date]
 
     if end_date:
-
-        transactions = transactions.filter(
-            transaction_date__lte=end_date
-        )
+        combined_list = [tx for tx in combined_list if str(tx.display_date) <= end_date]
 
     if transaction_type:
-
-        transactions = transactions.filter(
-            transaction_type=transaction_type
-        )
+        combined_list = [tx for tx in combined_list if tx.transaction_type == transaction_type]
 
     if search:
+        search = search.lower()
+        filtered_list = []
+        for tx in combined_list:
+            note_text = tx.display_note
+            invoice_text = str(tx.invoice_no)
+            p_name = tx.party_name or ''
+            if search in note_text.lower() or search in invoice_text.lower() or search in p_name.lower():
+                filtered_list.append(tx)
+        combined_list = filtered_list
 
-        transactions = transactions.filter(
-            note__icontains=search
-        )
+    # তারিখ এবং আইডি অনুযায়ী সর্টিং (নতুন লেনদেনগুলো সবসময় উপরে থাকবে)
+    combined_list.sort(key=lambda x: (x.display_date, x.id), reverse=True)
 
-    transactions = transactions.order_by(
-        '-transaction_date',
-        '-id'
-    )
-
+    # এগ্রিগেশন বা সামারি হিসাব (সাধারণ + পার্টি উভয় ট্রানজেকশন যোগ করা হলো)
     total_income = (
-        transactions
-        .filter(
-            transaction_type='income'
-        )
-        .aggregate(
-            total=models.Sum('amount')
-        )['total']
-        or 0
+        normal_transactions.filter(transaction_type='income').aggregate(total=Sum('amount'))['total'] or 0
+    ) + (
+        party_transactions.filter(transaction_type='income').aggregate(total=Sum('amount'))['total'] or 0
     )
 
     total_expense = (
-        transactions
-        .filter(
-            transaction_type='expense'
-        )
-        .aggregate(
-            total=models.Sum('amount')
-        )['total']
-        or 0
+        normal_transactions.filter(transaction_type='expense').aggregate(total=Sum('amount'))['total'] or 0
+    ) + (
+        party_transactions.filter(transaction_type='expense').aggregate(total=Sum('amount'))['total'] or 0
     )
 
     incoming_transfer = (
-        WalletTransfer.objects.filter(
-            to_wallet=wallet
-        ).aggregate(
-            total=models.Sum('amount')
-        )['total']
-        or 0
+        WalletTransfer.objects.filter(to_wallet=wallet)
+        .aggregate(total=Sum('amount'))['total'] or 0
     )
 
     outgoing_transfer = (
-        WalletTransfer.objects.filter(
-            from_wallet=wallet
-        ).aggregate(
-            total=models.Sum('amount')
-        )['total']
-        or 0
+        WalletTransfer.objects.filter(from_wallet=wallet)
+        .aggregate(total=Sum('amount'))['total'] or 0
     )
-
     
     current_balance = wallet.current_balance
 
-
     transfers_out = (
         WalletTransfer.objects
-        .filter(
-            from_wallet=wallet
-        )
-        .select_related(
-            'to_wallet'
-        )
-        .order_by(
-            '-transfer_date',
-            '-id'
-        )
+        .filter(from_wallet=wallet)
+        .select_related('to_wallet')
+        .order_by('-transfer_date', '-id')
     )
 
     transfers_in = (
         WalletTransfer.objects
-        .filter(
-            to_wallet=wallet
-        )
-        .select_related(
-            'from_wallet'
-        )
-        .order_by(
-            '-transfer_date',
-            '-id'
-        )
+        .filter(to_wallet=wallet)
+        .select_related('from_wallet')
+        .order_by('-transfer_date', '-id')
     )
+
     return render(
         request,
         'wallets/wallet_detail.html',
         {
             'active_tab': 'wallets',
             'wallet': wallet,
-            'transactions': transactions,
+            'transactions': combined_list,  # ডাইনামিক্যালি প্রসেস করা নিরাপদ লিস্ট
             'total_income': total_income,
             'total_expense': total_expense,
             'incoming_transfer': incoming_transfer,
@@ -439,121 +421,37 @@ def wallet_detail(request, pk):
     )
 
 
+
 @login_required
 def transfer_add(request):
-
-    wallets = Wallet.objects.filter(
-        user=request.user
-    )
+    wallets = Wallet.objects.filter(user=request.user)
 
     if request.method == 'POST':
-
-        send_from = Wallet.objects.get(
-            id=request.POST.get('send_from'),
-            user=request.user
-        )
-
-        send_to = Wallet.objects.get(
-            id=request.POST.get('send_to'),
-            user=request.user
-        )
-
-        amount = Decimal(
-            request.POST.get('amount')
-        )
+        send_from = Wallet.objects.get(id=request.POST.get('send_from'), user=request.user)
+        send_to = Wallet.objects.get(id=request.POST.get('send_to'), user=request.user)
+        amount = Decimal(request.POST.get('amount'))
 
         if send_from == send_to:
+            messages.error(request, 'Source and destination wallet cannot be same.')
+            return redirect('wallet_list')
 
-            messages.error(
-                request,
-                'Source and destination wallet cannot be same.'
-            )
-
-            return redirect(
-                'wallet_list'
-            )
-
-        income = (
-            Transaction.objects.filter(
-                wallet=send_from,
-                transaction_type='income',
-                is_deleted=False
-            ).aggregate(
-                total=Sum('amount')
-            )['total']
-            or 0
-        )
-
-        expense = (
-            Transaction.objects.filter(
-                wallet=send_from,
-                transaction_type='expense',
-                is_deleted=False
-            ).aggregate(
-                total=Sum('amount')
-            )['total']
-            or 0
-        )
-
-        incoming_transfer = (
-            WalletTransfer.objects.filter(
-                to_wallet=send_from
-            ).aggregate(
-                total=Sum('amount')
-            )['total']
-            or 0
-        )
-
-        outgoing_transfer = (
-            WalletTransfer.objects.filter(
-                from_wallet=send_from
-            ).aggregate(
-                total=Sum('amount')
-            )['total']
-            or 0
-        )
-
+        # ভ্যালিডেশনের জন্য প্রোপার্টি থেকে নিখুঁত কারেন্ট ব্যালেন্স সরাসরি নেওয়া হচ্ছে
         current_balance = send_from.current_balance
 
         if amount > current_balance:
-
-            messages.error(
-                request,
-                'Insufficient balance.'
-            )
-
-            return redirect(
-                'wallet_list'
-            )
+            messages.error(request, 'Insufficient balance.')
+            return redirect('wallet_list')
 
         WalletTransfer.objects.create(
-
             user=request.user,
-
             from_wallet=send_from,
-
             to_wallet=send_to,
-
             amount=amount,
-
-            note=request.POST.get(
-                'note',
-                ''
-            ),
-
+            note=request.POST.get('note', ''),
             transfer_date=date.today()
-            )
+        )
         
+        messages.success(request, 'Transfer completed successfully.')
+        return redirect('wallet_list')
 
-        messages.success(
-            request,
-            'Transfer completed successfully.'
-        )
-
-        return redirect(
-            'wallet_list'
-        )
-
-    return redirect(
-        'wallet_list'
-    )
+    return redirect('wallet_list')

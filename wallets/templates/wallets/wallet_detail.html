@@ -1,15 +1,28 @@
 {% extends 'base.html' %}
 {% load static %}
+{% load humanize %}
 
 {% block title %}
-Wallet Details
+Wallet Details - {{ wallet.name }}
 {% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'wallets/css/wallet_detail.css' %}">
+<style>
+    /* টেবিল ও ব্যাজের জন্য কাস্টম স্টাইল */
+    .history-card { background: white; padding: 24px; border-radius: 12px; margin-top: 25px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+    .table-responsive { margin-top: 15px; }
+    .table-custom { width: 100%; border-collapse: collapse; text-align: left; }
+    .table-custom th { padding: 12px; border-bottom: 2px solid #f3f4f6; color: #4b5563; font-weight: 600; font-size: 14px; }
+    .table-custom td { padding: 14px 12px; border-bottom: 1px solid #f3f4f6; font-size: 14px; color: #1f2937; vertical-align: middle; }
+    .badge-income { background: #d1fae5; color: #065f46; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .badge-expense { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
+    .party-link { color: #4f46e5; text-decoration: none; font-weight: 500; }
+    .party-link:hover { text-decoration: underline; }
+    .text-amount-in { color: #10b981; font-weight: 600; }
+    .text-amount-out { color: #ef4444; font-weight: 600; }
+</style>
 {% endblock %}
-
-
 
 {% block content %}
 
@@ -20,194 +33,164 @@ Wallet Details
 
 <div class="wallet-detail-container">
 
-    <!-- HERO CARD -->
     <div class="wallet-hero">
-
-        <!-- Mobile Info Button -->
-        <button
-            type="button"
-            class="info-btn"
-            onclick="showAccountInfo()">
-
+        <button type="button" class="info-btn" onclick="showAccountInfo()">
             <i class="fas fa-circle-info"></i>
-
         </button>
 
         <div class="hero-actions">
-
-    <button
-        type="button"
-        class="btn-copy"
-        onclick="copyAccountInfo()">
-
-        <i class="fas fa-copy"></i>
-
-    </button>
-
-    <a
-        href="{% url 'wallet_edit' wallet.id %}"
-        class="btn-edit">
-
-        <i class="fas fa-pen"></i>
-
-    </a>
-
-</div>
-
-        <!-- Balance -->
-        <div class="hero-left">
-
-            <span class="balance-label">
-                Current Balance
-            </span>
-
-            <h1>
-                ৳ {{ wallet.current_balance|default:"0.00" }}
-            </h1>
-
+            <button type="button" class="btn-copy" onclick="copyAccountInfo()">
+                <i class="fas fa-copy"></i>
+            </button>
+            <a href="{% url 'wallet_edit' wallet.id %}" class="btn-edit">
+                <i class="fas fa-pen"></i>
+            </a>
         </div>
 
-        <!-- Desktop Account Info -->
-        <div class="account-info desktop-info">
+        <div class="hero-left">
+            <span class="balance-label">Current Balance</span>
+            <h1>৳ {{ current_balance|floatformat:2|intcomma }}</h1>
+        </div>
 
+        <div class="account-info desktop-info">
             <div class="info-item">
                 <span>Bank Name</span>
                 <strong>{{ wallet.bank_name|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Account Number</span>
                 <strong>{{ wallet.account_number|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Account Name</span>
                 <strong>{{ wallet.account_name|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Branch</span>
                 <strong>{{ wallet.branch_name|default:"-" }}</strong>
             </div>
-
         </div>
-
     </div>
-
-    <!-- FLOATING INCOME / EXPENSE CARD -->
 
     <div class="stats-card">
-
         <div class="stat-item">
-
             <span>Total Income</span>
-
-            <strong class="income">
-                ৳ {{ total_income|default:"0.00" }}
-            </strong>
-
+            <strong class="income">৳ {{ total_income|floatformat:2|intcomma }}</strong>
         </div>
-
         <div class="stat-divider"></div>
-
         <div class="stat-item">
-
             <span>Total Expense</span>
-
-            <strong class="expense">
-                ৳ {{ total_expense|default:"0.00" }}
-            </strong>
-
+            <strong class="expense">৳ {{ total_expense|floatformat:2|intcomma }}</strong>
         </div>
+    </div>
 
+    <div class="history-card">
+        <h3><i class="fas fa-history" style="color: #4f46e5; margin-right: 8px;"></i> Wallet Ledger / Statement</h3>
+        
+        <div class="table-responsive">
+            <table class="table-custom">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Reference / Party</th>
+                        <th>Invoice No</th>
+                        <th>Type</th>
+                        <th style="text-align: right;">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for tx in transactions %}
+                    <tr>
+                        <td>{{ tx.display_date }}</td>
+                        
+                        <td>
+                            {% if tx.party_name %}
+                                <a href="{% url 'parties:party_detail' tx.party.pk %}" class="party-link">
+                                    <i class="fas fa-user-tie"></i> {{ tx.party_name }}
+                                </a>
+                            {% elif tx.category %}
+                                <span class="text-muted"><i class="fas fa-tags"></i> {{ tx.category.name }}</span>
+                            {% else %}
+                                <span class="text-muted"><i class="fas fa-receipt"></i> Internal Entry</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td><strong class="text-muted">{{ tx.invoice_no }}</strong></td>
+                        
+                        <td>
+                            {% if tx.transaction_type == 'income' %}
+                                <span class="badge-income">In (Receive)</span>
+                            {% else %}
+                                <span class="badge-expense">Out (Paid)</span>
+                            {% endif %}
+                        </td>
+                        
+                        <td style="text-align: right;">
+                            <span class="{% if tx.transaction_type == 'income' %}text-amount-in{% else %}text-amount-out{% endif %}">
+                                {% if tx.transaction_type == 'income' %}+{% else %}-{% endif %} ৳ {{ tx.amount|floatformat:2|intcomma }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 40px; color: #9ca3af;">
+                            <i class="fas fa-folder-open" style="font-size: 28px; display: block; margin-bottom: 10px;"></i>
+                            No transactions found for this wallet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </div>
 
 </div>
 
-<!-- MOBILE ACCOUNT MODAL -->
-
-<div
-    id="accountModal"
-    class="account-modal">
-
+<div id="accountModal" class="account-modal">
     <div class="account-modal-content">
-
         <div class="modal-header">
-
             <h3>Account Information</h3>
-
-            <button
-                type="button"
-                onclick="hideAccountInfo()">
-
+            <button type="button" onclick="hideAccountInfo()">
                 <i class="fas fa-times"></i>
-
             </button>
-
         </div>
-
         <div class="account-info">
-
             <div class="info-item">
                 <span>Bank Name</span>
                 <strong>{{ wallet.bank_name|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Account Number</span>
                 <strong>{{ wallet.account_number|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Account Name</span>
                 <strong>{{ wallet.account_name|default:"-" }}</strong>
             </div>
-
             <div class="info-item">
                 <span>Branch</span>
                 <strong>{{ wallet.branch_name|default:"-" }}</strong>
             </div>
-
         </div>
-
         <div class="modal-actions">
-
-            <button
-                type="button"
-                class="btn-copy"
-                onclick="copyAccountInfo()">
-
-                <i class="fas fa-copy"></i>
-                Copy
-
+            <button type="button" class="btn-copy" onclick="copyAccountInfo()">
+                <i class="fas fa-copy"></i> Copy
             </button>
-
-            <a
-                href="{% url 'wallet_edit' wallet.id %}"
-                class="btn-edit">
-
-                <i class="fas fa-pen"></i>
-                Edit
-
+            <a href="{% url 'wallet_edit' wallet.id %}" class="btn-edit">
+                <i class="fas fa-pen"></i> Edit
             </a>
-
         </div>
-
     </div>
-
 </div>
 
 {% endblock %}
 
 {% block extra_js %}
-
 <script>
 window.walletAccountName = "{{ wallet.account_name|default:'-'|escapejs }}";
 window.walletAccountNumber = "{{ wallet.account_number|default:'-'|escapejs }}";
 window.walletBankName = "{{ wallet.bank_name|default:'-'|escapejs }}";
 window.walletBranchName = "{{ wallet.branch_name|default:'-'|escapejs }}";
 </script>
-
 <script src="{% static 'wallets/js/wallet_detail.js' %}"></script>
-
 {% endblock %}
