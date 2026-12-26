@@ -1,207 +1,155 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}
-Add Transaction
+{% block title %}Add Transaction{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/transaction_form.css' %}">
 {% endblock %}
 
 {% block content %}
-
-<div class="card p-4">
-
-    <h3 class="mb-4">
-        Add Transaction
-    </h3>
-
-    <form method="POST">
-
-        {% csrf_token %}
-
-        <!-- Transaction Type -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Type
-            </label>
-
-            <select
-                name="transaction_type"
-                class="form-select"
-                required>
-
-                <option value="income">
-                    Income
-                </option>
-
-                <option value="expense">
-                    Expense
-                </option>
-
-            </select>
-
+<div class="tx-shell py-2">
+    <div class="tx-card">
+        <div class="tx-header">
+            <div>
+                <h3 class="mb-1 fw-bold text-dark">Add Transaction</h3>
+                <p class="mb-0 text-muted small">Record income or expense with wallet, category, and reference details.</p>
+            </div>
+            <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary btn-modern-light">
+                Back to List
+            </a>
         </div>
 
-        <!-- Wallet -->
+        <div class="tx-body">
+            <form method="POST" novalidate>
+                {% csrf_token %}
 
-        <div class="mb-3">
+                <!-- Transaction Type -->
+                <div class="mb-4">
+                    <div class="section-label">Transaction Type</div>
+                    <div class="type-toggle" role="group" aria-label="Transaction Type">
+                        <button type="button" class="type-btn active-income" data-type="income">
+                            <span>Income</span>
+                        </button>
+                        <button type="button" class="type-btn" data-type="expense">
+                            <span>Expense</span>
+                        </button>
+                    </div>
+                    <select name="transaction_type" id="id_transaction_type" class="d-none" required>
+                        <option value="income" selected>Income</option>
+                        <option value="expense">Expense</option>
+                    </select>
+                </div>
 
-            <label class="form-label">
-                Wallet
-            </label>
+                <!-- Amount & Date -->
+                <div class="mb-4">
+                    <div class="section-label">Amount &amp; Date</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_amount" class="form-label fw-medium">Amount <span class="text-danger">*</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">৳</span>
+                                <input
+                                    type="number"
+                                    id="id_amount"
+                                    step="0.01"
+                                    min="0.01"
+                                    name="amount"
+                                    class="form-control"
+                                    placeholder="0.00"
+                                    required>
+                            </div>
+                        </div>
 
-            <select
-                name="wallet"
-                class="form-select"
-                required>
+                        <div class="col-md-6">
+                            <label for="id_transaction_date" class="form-label fw-medium">Date <span class="text-danger">*</span></label>
+                            <input
+                                type="date"
+                                id="id_transaction_date"
+                                name="transaction_date"
+                                class="form-control"
+                                required>
+                        </div>
+                    </div>
+                </div>
 
-                <option value="">
-                    Select Wallet
-                </option>
+                <!-- Wallet & Category -->
+                <div class="mb-4">
+                    <div class="section-label">Account &amp; Classification</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_wallet" class="form-label fw-medium">Wallet <span class="text-danger">*</span></label>
+                            <select name="wallet" id="id_wallet" class="form-select" required>
+                                <option value="">Select Wallet</option>
+                                {% for wallet in wallets %}
+                                    <option value="{{ wallet.id }}">{{ wallet.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                {% for wallet in wallets %}
+                        <div class="col-md-6">
+                            <label for="id_category" class="form-label fw-medium">Category <span class="text-danger">*</span></label>
+                            <select name="category" id="id_category" class="form-select" required>
+                                <option value="">Select Category</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
 
-                <option value="{{ wallet.id }}">
-                    {{ wallet.name }}
-                </option>
+                <!-- Party & Invoice -->
+                <div class="mb-4">
+                    <div class="section-label">Party &amp; Reference</div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_party" class="form-label fw-medium">Party <span class="text-muted small">(Optional)</span></label>
+                            <select name="party" id="id_party" class="form-select">
+                                <option value="">Select Party (Optional)</option>
+                                {% for party in parties %}
+                                    <option value="{{ party.id }}">{{ party.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
 
-                {% endfor %}
+                        <div class="col-md-6">
+                            <label for="id_invoice_number" class="form-label fw-medium">Invoice Number <span class="text-muted small">(Optional)</span></label>
+                            <input
+                                type="text"
+                                id="id_invoice_number"
+                                name="invoice_number"
+                                class="form-control"
+                                placeholder="e.g. INV-2026-001">
+                        </div>
+                    </div>
+                </div>
 
-            </select>
+                <!-- Note -->
+                <div>
+                    <label for="id_note" class="form-label fw-medium">Note <span class="text-muted small">(Optional)</span></label>
+                    <textarea
+                        id="id_note"
+                        name="note"
+                        class="form-control"
+                        rows="3"
+                        placeholder="Add remarks, payment reference, or context..."></textarea>
+                </div>
 
+                <div class="tx-footer">
+                    <a href="{% url 'transaction_list' %}" class="btn btn-light border btn-modern-light">
+                        Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary btn-modern-primary">
+                        Save Transaction
+                    </button>
+                </div>
+            </form>
         </div>
-
-        <!-- Party -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Party
-            </label>
-
-            <select
-                name="party"
-                class="form-select">
-
-                <option value="">
-                    Select Party (Optional)
-                </option>
-
-                {% for party in parties %}
-
-                <option value="{{ party.id }}">
-                    {{ party.name }}
-                </option>
-
-                {% endfor %}
-
-            </select>
-
-        </div>
-
-        <!-- Invoice Number -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Invoice Number
-            </label>
-
-            <input
-                type="text"
-                name="invoice_number"
-                class="form-control"
-                placeholder="Invoice Number">
-
-        </div>
-
-        <!-- Category -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Category
-            </label>
-
-            <select
-                name="category"
-                class="form-select"
-                required>
-
-                <option value="">
-                    Select Category
-                </option>
-
-                {% for category in categories %}
-
-                <option value="{{ category.id }}">
-                    {{ category.name }}
-                </option>
-
-                {% endfor %}
-
-            </select>
-
-        </div>
-
-        <!-- Amount -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Amount
-            </label>
-
-            <input
-                type="number"
-                step="0.01"
-                min="0.01"
-                name="amount"
-                class="form-control"
-                required>
-
-        </div>
-
-        <!-- Date -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Date
-            </label>
-
-            <input
-                type="date"
-                name="transaction_date"
-                class="form-control"
-                required>
-
-        </div>
-
-        <!-- Note -->
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Note
-            </label>
-
-            <textarea
-                name="note"
-                class="form-control"
-                rows="3"></textarea>
-
-        </div>
-
-        <button
-            type="submit"
-            class="btn btn-primary">
-
-            Save Transaction
-
-        </button>
-
-    </form>
-
+    </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'js/transaction_form.js' %}"></script>
 {% endblock %}

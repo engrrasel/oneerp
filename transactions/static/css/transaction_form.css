@@ -1,0 +1,125 @@
+.tx-shell {
+    max-width: 860px;
+    margin: 0 auto;
+}
+
+.tx-card {
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+    background: #fff;
+}
+
+.tx-header {
+    padding: 1.5rem 1.75rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.tx-body {
+    padding: 1.75rem;
+}
+
+.section-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #64748b;
+    margin-bottom: 0.85rem;
+}
+
+.type-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+.type-btn {
+    border: 1.5px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 12px;
+    padding: 0.85rem 1rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+    transition: all 0.18s ease;
+}
+
+.type-btn:hover {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+}
+
+.type-btn.active-income {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.1);
+    color: #065f46;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
+}
+
+.type-btn.active-expense {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.09);
+    color: #991b1b;
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+}
+
+.tx-card .form-control,
+.tx-card .form-select {
+    border-radius: 10px;
+    border-color: #cbd5e1;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.95rem;
+}
+
+.tx-card .form-control:focus,
+.tx-card .form-select:focus {
+    border-color: #4f46e5;
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.tx-card .input-group-text {
+    border-radius: 10px 0 0 10px;
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #475569;
+    font-weight: 600;
+}
+
+.tx-card .input-group .form-control {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+}
+
+.tx-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+    padding-top: 1.25rem;
+    margin-top: 1.5rem;
+    border-top: 1px solid #f1f5f9;
+}
+
+.btn-modern-primary {
+    border-radius: 10px;
+    padding: 0.68rem 1.4rem;
+    font-weight: 600;
+}
+
+.btn-modern-light {
+    border-radius: 10px;
+    padding: 0.68rem 1.15rem;
+    font-weight: 500;
+}

@@ -156,7 +156,7 @@ class Transaction(models.Model):
 
         if (
             self.transaction_date and
-            self.transaction_date > timezone.now().date()
+            self.transaction_date > timezone.localdate()
         ):
             raise ValidationError(
                 {
