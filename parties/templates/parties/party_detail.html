@@ -131,7 +131,7 @@ Party Details - {{ party.name }}
                     <tbody>
                     {% for transaction in transactions %}
                         <tr>
-                            <td>{{ transaction.date }}</td>
+                            <td>{{ transaction.transaction_date }}</td>
                             <td><strong class="text-muted">{{ transaction.invoice_number|default:"-" }}</strong></td>
                             <td>
                                 {% if transaction.wallet %}

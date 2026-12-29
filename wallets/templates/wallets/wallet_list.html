@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}?v=4">
 {% endblock %}
 
 {% block content %}
@@ -13,7 +13,7 @@
             <h2>Wallet Management</h2>
             <p>Manage all your wallets and balances</p>
         </div>
-        <a href="{% url 'wallet_add' %}" class="btn-add-wallet">
+        <a href="{% url 'wallet_add' %}" class="btn-add-wallet desktop-add-wallet">
             <i class="fas fa-plus"></i> Add Wallet
         </a>
     </div>
@@ -107,13 +107,22 @@
 
                 <div class="wallet-mobile-carousel">
                     {% for wallet in wallets %}
-                    <div class="mobile-wallet-card">
+                    <div class="mobile-wallet-card" onclick="window.location='{% url 'wallet_detail' wallet.id %}'">
                         <div class="wallet-ribbon {{ wallet.wallet_group }}">
                             {% if wallet.wallet_group == 'business' %}Business{% else %}Personal{% endif %}
                         </div>
                         <div class="mobile-wallet-name">{{ wallet.name }}</div>
                         <div class="mobile-wallet-balance">৳ {{ wallet.current_balance|floatformat:2 }}</div>
-                        <div class="mobile-wallet-opening">Opening: ৳ {{ wallet.opening_balance|floatformat:2 }}</div>
+                        <div class="mobile-wallet-opening">
+                            <span>Opening</span>
+                            <strong>৳ {{ wallet.opening_balance|floatformat:2 }}</strong>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-box">
+                        <i class="fas fa-wallet"></i>
+                        <h4>No Wallet Found</h4>
+                        <p>Create your first wallet to get started.</p>
                     </div>
                     {% endfor %}
                 </div>
@@ -125,7 +134,7 @@
                 <h5>Quick Transfer</h5>
                 <form method="POST" action="{% url 'transfer_add' %}">
                     {% csrf_token %}
-                    
+
                     <div class="mb-3">
                         <label class="form-label">Transfer Type</label>
                         <select id="transfer_type" name="transfer_type" class="form-select">
@@ -169,7 +178,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Amount</label>
-                        <input type="number" name="amount" class="form-control" placeholder="Enter amount" required>
+                        <input type="number" name="amount" class="form-control" placeholder="Enter amount" step="any" min="0.01" required>
                     </div>
 
                     <button type="submit" class="btn-transfer">Send Money</button>
@@ -178,31 +187,21 @@
         </div>
     </div>
 </div>
+
+<a href="{% url 'wallet_add' %}" class="btn-add-wallet wallet-fab" aria-label="Add Wallet" title="Add Wallet">
+    <i class="fas fa-plus"></i>
+</a>
 {% endblock %}
 
 {% block extra_js %}
+{{ personal_wallets_json|json_script:"personal-wallets-data" }}
+{{ business_wallets_json|json_script:"business-wallets-data" }}
 <script>
-    window.personalWallets = [
-        {% for wallet in personal_wallets %}
-        {
-            id: "{{ wallet.id }}",
-            name: "{{ wallet.name|escapejs }}",
-            account_number: "{{ wallet.account_number|default:''|escapejs }}",
-            balance: "{{ wallet.current_balance }}"
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-    ];
+    const personalEl = document.getElementById("personal-wallets-data");
+    const businessEl = document.getElementById("business-wallets-data");
 
-    window.businessWallets = [
-        {% for wallet in business_wallets %}
-        {
-            id: "{{ wallet.id }}",
-            name: "{{ wallet.name|escapejs }}",
-            account_number: "{{ wallet.account_number|default:''|escapejs }}",
-            balance: "{{ wallet.current_balance }}"
-        }{% if not forloop.last %},{% endif %}
-        {% endfor %}
-    ];
+    window.personalWallets = personalEl ? JSON.parse(personalEl.textContent) : [];
+    window.businessWallets = businessEl ? JSON.parse(businessEl.textContent) : [];
 </script>
-<script src="{% static 'wallets/js/wallet_list.js' %}"></script>
+<script src="{% static 'wallets/js/wallet_list.js' %}?v=2"></script>
 {% endblock %}

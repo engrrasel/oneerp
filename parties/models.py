@@ -77,11 +77,11 @@ class Party(models.Model):
 
     def __str__(self):
         return self.name
-    
+
 
 class Transaction(models.Model):
 
-    # ওয়ালেটের সিঙ্কের সুবিধার জন্য চয়েসেসগুলোর ডাটাবেজ ভ্যালু income/expense এ আপডেট করা হলো
+    # ওয়ালেটের সিঙ্কের সুবিধার জন্য চয়েসেসগুলোর ডাটাবেজ ভ্যালু income/expense এ আপডেট করা হলো
     TRANSACTION_TYPES = (
         ('income', 'Receive'),
         ('expense', 'Pay'),
@@ -103,16 +103,16 @@ class Transaction(models.Model):
         decimal_places=2
     )
 
-    # ১. ওয়ালেট অ্যাপের সাথে ForeignKey সম্পর্ক স্থাপন
+    # ১. ওয়ালেট অ্যাপের সাথে ForeignKey সম্পর্ক স্থাপন
     wallet = models.ForeignKey(
-        'wallets.Wallet', 
-        on_delete=models.PROTECT, 
-        related_name='party_transactions', # ওয়ালেট মডেলে যেন কনফ্লিক্ট না করে
+        'wallets.Wallet',
+        on_delete=models.PROTECT,
+        related_name='party_transactions',  # ওয়ালেট মডেলে যেন কনফ্লিক্ট না করে
         null=True,
         blank=True
     )
 
-    # ২. ইনভয়েস নাম্বারের জন্য নতুন ফিল্ড
+    # ২. ইনভয়েস নাম্বারের জন্য নতুন ফিল্ড
     invoice_number = models.CharField(
         max_length=50,
         blank=True,
@@ -125,9 +125,14 @@ class Transaction(models.Model):
 
     date = models.DateField()
 
-    # ওয়ালেট প্রোপার্টির সুরক্ষার জন্য সফট ডিলিট ফ্ল্যাগ (যদি ডিলিট হিস্ট্রি রাখতে চান)
+    # ওয়ালেট প্রোপার্টির সুরক্ষার জন্য সফট ডিলিট ফ্ল্যাগ (যদি ডিলিট হিস্ট্রি রাখতে চান)
     is_deleted = models.BooleanField(
         default=False
+    )
+
+    deleted_at = models.DateTimeField(
+        null=True,
+        blank=True
     )
 
     created_at = models.DateTimeField(
@@ -140,7 +145,7 @@ class Transaction(models.Model):
 
     def __str__(self):
         return f"{self.party.name} - {self.amount} ({self.get_transaction_type_display()})"
-    
+
 
 class TransactionHistory(models.Model):
 

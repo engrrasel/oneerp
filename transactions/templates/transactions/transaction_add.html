@@ -23,23 +23,22 @@
         <div class="tx-body">
             <form method="POST" novalidate>
                 {% csrf_token %}
-
-                <!-- Transaction Type -->
-                <div class="mb-4">
-                    <div class="section-label">Transaction Type</div>
-                    <div class="type-toggle" role="group" aria-label="Transaction Type">
-                        <button type="button" class="type-btn active-income" data-type="income">
-                            <span>Income</span>
-                        </button>
-                        <button type="button" class="type-btn" data-type="expense">
-                            <span>Expense</span>
-                        </button>
-                    </div>
-                    <select name="transaction_type" id="id_transaction_type" class="d-none" required>
-                        <option value="income" selected>Income</option>
-                        <option value="expense">Expense</option>
-                    </select>
-                </div>
+        <!-- Transaction Type -->
+        <div class="mb-4">
+            <div class="section-label">Transaction Type</div>
+            <div class="type-toggle" role="group" aria-label="Transaction Type">
+                <button type="button" class="type-btn active-income" data-type="income">
+                    <span>Received</span>
+                </button>
+                <button type="button" class="type-btn" data-type="expense">
+                    <span>Paid</span>
+                </button>
+            </div>
+            <select name="transaction_type" id="id_transaction_type" class="d-none" required>
+                <option value="income" selected>Received</option>
+                <option value="expense">Paid</option>
+            </select>
+        </div>
 
                 <!-- Amount & Date -->
                 <div class="mb-4">
@@ -69,7 +68,7 @@
                                 id="id_transaction_date"
                                 name="transaction_date"
                                 class="form-control"
-                                value="{{ request.POST.transaction_date|default:'' }}"
+                                value="{{ request.POST.transaction_date|default:today }}"
                                 required>
                         </div>
                     </div>
@@ -198,4 +197,16 @@
 
 {% block extra_js %}
 <script src="{% static 'js/transaction_add.js' %}"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dateInput = document.getElementById('id_transaction_date');
+    if (dateInput && !dateInput.value) {
+        const now = new Date();
+        const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
+            .toISOString()
+            .split('T')[0];
+        dateInput.value = localDate;
+    }
+});
+</script>
 {% endblock %}

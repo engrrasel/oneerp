@@ -4,7 +4,7 @@
 {% block title %}Add Wallet{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'wallets/css/wallet_add.css' %}">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_add.css' %}?v=7">
 {% endblock %}
 
 {% block content %}
@@ -52,7 +52,7 @@
                             {% if request.POST.wallet_group != 'business' %}checked{% endif %}>
                         <div class="wallet-group-content">
                             <i class="fas fa-user"></i>
-                            <div>
+                            <div class="wallet-group-text">
                                 <strong>Personal</strong>
                                 <small>Personal cash and accounts</small>
                             </div>
@@ -67,7 +67,7 @@
                             {% if request.POST.wallet_group == 'business' %}checked{% endif %}>
                         <div class="wallet-group-content">
                             <i class="fas fa-briefcase"></i>
-                            <div>
+                            <div class="wallet-group-text">
                                 <strong>Business</strong>
                                 <small>Company and merchant accounts</small>
                             </div>
@@ -105,7 +105,7 @@
                 </div>
             </div>
 
-            <!-- Bank Information (Bank Name, Account Number, District, Branch, Routing Number) -->
+            <!-- Bank Information -->
             <div id="bankFields" class="extra-fields is-visible">
                 <h5><i class="fas fa-university me-1"></i> Bank Information</h5>
                 <div class="row g-3">
@@ -202,5 +202,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'wallets/js/wallet_add.js' %}"></script>
+<script src="{% static 'wallets/js/wallet_add.js' %}?v=7"></script>
 {% endblock %}

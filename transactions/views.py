@@ -5,16 +5,13 @@ from django.shortcuts import (
 )
 
 from parties.models import Party
-
 from wallets.models import Wallet
 from django.contrib.auth.decorators import login_required
 from django.contrib import messages
-
 from django.core.exceptions import ValidationError
-
 from django.db import transaction as db_transaction
-
 from expenses.models import Category
+from django.utils import timezone
 
 
 from .models import (
@@ -69,7 +66,6 @@ def deleted_transactions(request):
 
 
 
-
 @login_required
 def transaction_add(request):
 
@@ -87,6 +83,8 @@ def transaction_add(request):
         is_active=True
     )
 
+    today = timezone.localdate().isoformat()  # 'YYYY-MM-DD'
+
     if request.method == 'POST':
 
         try:
@@ -94,54 +92,24 @@ def transaction_add(request):
             with db_transaction.atomic():
 
                 transaction = Transaction(
-
                     user=request.user,
-
                     created_by=request.user,
-
-                    category_id=request.POST.get(
-                        'category'
-                    ),
-
-                    wallet_id=request.POST.get(
-                        'wallet'
-                    ),
-
-                    party_id=request.POST.get(
-                        'party'
-                    ) or None,
-
-                    invoice_number=request.POST.get(
-                        'invoice_number'
-                    ),
-
-                    transaction_type=request.POST.get(
-                        'transaction_type'
-                    ),
-
-                    amount=request.POST.get(
-                        'amount'
-                    ),
-
-                    note=request.POST.get(
-                        'note'
-                    ),
-
-                    transaction_date=request.POST.get(
-                        'transaction_date'
-                    )
+                    category_id=request.POST.get('category'),
+                    wallet_id=request.POST.get('wallet'),
+                    party_id=request.POST.get('party') or None,
+                    invoice_number=request.POST.get('invoice_number'),
+                    transaction_type=request.POST.get('transaction_type'),
+                    amount=request.POST.get('amount'),
+                    note=request.POST.get('note'),
+                    transaction_date=request.POST.get('transaction_date') or today,
                 )
 
                 transaction.save()
 
                 AuditLog.objects.create(
-
                     user=request.user,
-
                     action='create',
-
                     transaction=transaction,
-
                     description=f'Created transaction #{transaction.id}'
                 )
 
@@ -150,36 +118,19 @@ def transaction_add(request):
                 'Transaction added successfully.'
             )
 
-            return redirect(
-                'transaction_list'
-            )
+            return redirect('transaction_list')
 
         except ValidationError as e:
 
             if hasattr(e, 'message_dict'):
-
                 for errors in e.message_dict.values():
-
                     for error in errors:
-
-                        messages.error(
-                            request,
-                            error
-                        )
-
+                        messages.error(request, error)
             else:
-
-                messages.error(
-                    request,
-                    str(e)
-                )
+                messages.error(request, str(e))
 
         except Exception as e:
-
-            messages.error(
-                request,
-                str(e)
-            )
+            messages.error(request, str(e))
 
     return render(
         request,
@@ -189,9 +140,9 @@ def transaction_add(request):
             'categories': categories,
             'wallets': wallets,
             'parties': parties,
+            'today': today,
         }
     )
-
 
 @login_required
 def transaction_edit(request, pk):

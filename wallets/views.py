@@ -1,80 +1,65 @@
 from datetime import date
-from decimal import Decimal
-
-# wallets/views.py এর একদম উপরে ইম্পোর্ট সেকশনে যোগ করুন
-from transactions.models import Transaction
-from parties.models import Transaction as PartyTransaction  # নিউ ইম্পোর্ট
-
-from transactions.models import Transaction
-from parties.models import Transaction as PartyTransaction  # এই নতুন ইম্পোর্টটি যুক্ত করুন
+from decimal import Decimal, InvalidOperation
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import models
 from django.db.models import Sum
-from django.shortcuts import (
-    get_object_or_404,
-    redirect,
-    render,
-)
+from django.shortcuts import get_object_or_404, redirect, render
 
+from parties.models import Transaction as PartyTransaction
 from transactions.models import Transaction
 
-from .models import (
-    Wallet,
-    WalletTransfer,
-)
+from .models import Wallet, WalletTransfer
+
+
+def _serialize_wallets(queryset):
+    return [
+        {
+            'id': str(w.id),
+            'name': w.name,
+            'account_number': w.account_number or '',
+            'balance': str(w.current_balance),
+        }
+        for w in queryset
+    ]
+
 
 @login_required
 def wallet_list(request):
-
-    selected_group = request.GET.get(
-        'group',
-        'personal'
-    )
-
-    status = request.GET.get(
-        'status',
-        'active'
-    )
-
+    selected_group = request.GET.get('group', 'personal')
+    status = request.GET.get('status', 'active')
 
     if status == 'archived':
-
         wallets = Wallet.objects.filter(
             user=request.user,
-            is_active=False
+            is_active=False,
         )
-
     else:
-
         wallets = Wallet.objects.filter(
             user=request.user,
             wallet_group=selected_group,
-            is_active=True
+            is_active=True,
         )
-
 
     active_wallets = Wallet.objects.filter(
         user=request.user,
-        is_active=True
+        is_active=True,
     )
 
     personal_wallets = Wallet.objects.filter(
         user=request.user,
         wallet_group='personal',
-        is_active=True
+        is_active=True,
     )
 
     business_wallets = Wallet.objects.filter(
         user=request.user,
         wallet_group='business',
-        is_active=True
+        is_active=True,
     )
+
     total_balance = Decimal('0.00')
-
     for wallet in wallets:
-
         total_balance += wallet.current_balance
 
     return render(
@@ -90,94 +75,45 @@ def wallet_list(request):
             'total_balance': total_balance,
             'personal_wallets': personal_wallets,
             'business_wallets': business_wallets,
-        }
+            'personal_wallets_json': _serialize_wallets(personal_wallets),
+            'business_wallets_json': _serialize_wallets(business_wallets),
+        },
     )
+
+
 @login_required
 def wallet_add(request):
-
     if request.method == 'POST':
+        try:
+            opening_balance = Decimal(request.POST.get('opening_balance', '0').strip() or '0')
+        except (InvalidOperation, ValueError):
+            messages.error(request, 'Opening balance must be a valid number.')
+            return render(request, 'wallets/wallet_add.html', {'active_tab': 'wallets'})
 
         Wallet.objects.create(
             user=request.user,
-
-            name=request.POST.get(
-                'name',
-                ''
-            ).strip(),
-
-            wallet_group=request.POST.get(
-                'wallet_group',
-                'personal'
-            ),
-
-            wallet_type=request.POST.get(
-                'wallet_type',
-                'cash'
-            ),
-
-            opening_balance=Decimal(
-                request.POST.get(
-                    'opening_balance',
-                    '0'
-                )
-            ),
-
-            bank_name=request.POST.get(
-                'bank_name',
-                ''
-            ).strip(),
-
-            branch_name=request.POST.get(
-                'branch_name',
-                ''
-            ).strip(),
-
-            account_name=request.POST.get(
-                'account_name',
-                ''
-            ).strip(),
-
-            account_number=request.POST.get(
-                'account_number',
-                ''
-            ).strip(),
-
-            routing_number=request.POST.get(
-                'routing_number',
-                ''
-            ).strip(),
-
-            mobile_number=request.POST.get(
-                'mobile_number',
-                ''
-            ).strip(),
+            name=request.POST.get('name', '').strip(),
+            wallet_group=request.POST.get('wallet_group', 'personal'),
+            wallet_type=request.POST.get('wallet_type', 'cash'),
+            opening_balance=opening_balance,
+            bank_name=request.POST.get('bank_name', '').strip(),
+            branch_name=request.POST.get('branch_name', '').strip(),
+            account_name=request.POST.get('account_name', '').strip(),
+            account_number=request.POST.get('account_number', '').strip(),
+            routing_number=request.POST.get('routing_number', '').strip(),
+            mobile_number=request.POST.get('mobile_number', '').strip(),
         )
 
-        messages.success(
-            request,
-            'Wallet created successfully.'
-        )
-
-        return redirect(
-            'wallet_list'
-        )
+        messages.success(request, 'Wallet created successfully.')
+        return redirect('wallet_list')
 
     return render(
         request,
         'wallets/wallet_add.html',
         {
             'active_tab': 'wallets',
-        }
+        },
     )
-
-
-from decimal import Decimal, InvalidOperation
-
-from django.contrib import messages
-from django.contrib.auth.decorators import login_required
-from django.shortcuts import get_object_or_404, redirect, render
-
-from .models import Wallet
 
 
 @login_required
@@ -185,7 +121,7 @@ def wallet_edit(request, pk):
     wallet = get_object_or_404(
         Wallet,
         pk=pk,
-        user=request.user
+        user=request.user,
     )
 
     if request.method == 'POST':
@@ -256,99 +192,84 @@ def wallet_edit(request, pk):
         },
     )
 
+
 @login_required
 def wallet_delete(request, pk):
-
     wallet = get_object_or_404(
         Wallet,
         pk=pk,
-        user=request.user
+        user=request.user,
     )
 
     wallet.is_active = False
     wallet.save()
 
-    messages.success(
-        request,
-        'Wallet archived successfully.'
-    )
+    messages.success(request, 'Wallet archived successfully.')
 
     next_url = request.POST.get('next')
-
     if next_url:
         return redirect(next_url)
 
     return redirect('wallet_list')
 
+
 @login_required
 def wallet_restore(request, pk):
-
     wallet = get_object_or_404(
         Wallet,
         pk=pk,
-        user=request.user
+        user=request.user,
     )
 
     wallet.is_active = True
     wallet.save()
 
-    messages.success(
-        request,
-        'Wallet restored successfully.'
-    )
+    messages.success(request, 'Wallet restored successfully.')
 
     next_url = request.GET.get('next')
-
     if next_url:
         return redirect(next_url)
 
     return redirect('wallet_list')
 
 
-
-# ... বাকি কোড ...
-
 @login_required
 def wallet_detail(request, pk):
-
     wallet = get_object_or_404(
         Wallet,
         pk=pk,
-        user=request.user
+        user=request.user,
     )
 
-    # ১. সাধারণ লেনদেনগুলো নিয়ে আসা
     normal_transactions = (
         Transaction.objects
         .filter(wallet=wallet, is_deleted=False)
         .select_related('category')
     )
 
-    # ২. পার্টি অ্যাপের লেনদেনগুলো নিয়ে আসা (যদি এক্সিস্ট করে)
     try:
-        party_transactions = PartyTransaction.objects.filter(wallet=wallet, is_deleted=False).select_related('party')
-    except:
+        party_transactions = (
+            PartyTransaction.objects
+            .filter(wallet=wallet, is_deleted=False)
+            .select_related('party')
+        )
+    except Exception:
         party_transactions = PartyTransaction.objects.none()
 
-    # দুটি কোয়েরিসেটকে পাইথনের লিস্টে কনভার্ট করে কম্বাইন বা মার্জ করা
     combined_list = list(normal_transactions) + list(party_transactions)
 
-    # 🎯 ভিউ লেভেলেই ডাইনামিক ফিল্ড ইউনিফর্ম করা (যাতে টেমপ্লেট কোনো Missing Key এরর না দেয়)
     for tx in combined_list:
         if hasattr(tx, 'transaction_date'):
-            # সাধারণ ট্রানজেকশনের জন্য
             tx.display_date = tx.transaction_date
             tx.party_name = None
             tx.invoice_no = getattr(tx, 'invoice_number', '-')
             tx.display_note = getattr(tx, 'note', '') or ''
         else:
-            # পার্টি ট্রানজেকশনের জন্য
             tx.display_date = tx.date
             tx.party_name = tx.party.name if hasattr(tx, 'party') and tx.party else None
             tx.invoice_no = tx.invoice_number if tx.invoice_number else '-'
             tx.display_note = getattr(tx, 'notes', '') or ''
 
-    # তারিখ ফিল্টারিং (start_date & end_date)
     start_date = request.GET.get('start_date')
     end_date = request.GET.get('end_date')
     transaction_type = request.GET.get('type')
@@ -374,10 +295,8 @@ def wallet_detail(request, pk):
                 filtered_list.append(tx)
         combined_list = filtered_list
 
-    # তারিখ এবং আইডি অনুযায়ী সর্টিং (নতুন লেনদেনগুলো সবসময় উপরে থাকবে)
     combined_list.sort(key=lambda x: (x.display_date, x.id), reverse=True)
 
-    # এগ্রিগেশন বা সামারি হিসাব (সাধারণ + পার্টি উভয় ট্রানজেকশন যোগ করা হলো)
     total_income = (
         normal_transactions.filter(transaction_type='income').aggregate(total=Sum('amount'))['total'] or 0
     ) + (
@@ -399,7 +318,7 @@ def wallet_detail(request, pk):
         WalletTransfer.objects.filter(from_wallet=wallet)
         .aggregate(total=Sum('amount'))['total'] or 0
     )
-    
+
     current_balance = wallet.current_balance
 
     transfers_out = (
@@ -422,7 +341,7 @@ def wallet_detail(request, pk):
         {
             'active_tab': 'wallets',
             'wallet': wallet,
-            'transactions': combined_list,  # ডাইনামিক্যালি প্রসেস করা নিরাপদ লিস্ট
+            'transactions': combined_list,
             'total_income': total_income,
             'total_expense': total_expense,
             'incoming_transfer': incoming_transfer,
@@ -430,27 +349,31 @@ def wallet_detail(request, pk):
             'current_balance': current_balance,
             'transfers_out': transfers_out,
             'transfers_in': transfers_in,
-        }
+        },
     )
-
 
 
 @login_required
 def transfer_add(request):
-    wallets = Wallet.objects.filter(user=request.user)
-
     if request.method == 'POST':
-        send_from = Wallet.objects.get(id=request.POST.get('send_from'), user=request.user)
-        send_to = Wallet.objects.get(id=request.POST.get('send_to'), user=request.user)
-        amount = Decimal(request.POST.get('amount'))
+        send_from = get_object_or_404(Wallet, id=request.POST.get('send_from'), user=request.user)
+        send_to = get_object_or_404(Wallet, id=request.POST.get('send_to'), user=request.user)
+
+        try:
+            amount = Decimal(request.POST.get('amount', '0'))
+        except (InvalidOperation, ValueError, TypeError):
+            messages.error(request, 'Invalid transfer amount.')
+            return redirect('wallet_list')
+
+        if amount <= 0:
+            messages.error(request, 'Amount must be greater than zero.')
+            return redirect('wallet_list')
 
         if send_from == send_to:
             messages.error(request, 'Source and destination wallet cannot be same.')
             return redirect('wallet_list')
 
-        # ভ্যালিডেশনের জন্য প্রোপার্টি থেকে নিখুঁত কারেন্ট ব্যালেন্স সরাসরি নেওয়া হচ্ছে
         current_balance = send_from.current_balance
-
         if amount > current_balance:
             messages.error(request, 'Insufficient balance.')
             return redirect('wallet_list')
@@ -461,9 +384,9 @@ def transfer_add(request):
             to_wallet=send_to,
             amount=amount,
             note=request.POST.get('note', ''),
-            transfer_date=date.today()
+            transfer_date=date.today(),
         )
-        
+
         messages.success(request, 'Transfer completed successfully.')
         return redirect('wallet_list')
 
