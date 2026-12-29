@@ -285,7 +285,7 @@ def party_create(request):
     else:
         form = PartyForm()
 
-    return render(request, 'parties/party_form.html', {'form': form, 'action': 'Create'})
+    return render(request, 'parties/party_add.html', {'form': form, 'action': 'Create'})
 
 
 @login_required
@@ -301,7 +301,7 @@ def party_update(request, pk):
     else:
         form = PartyForm(instance=party)
 
-    return render(request, 'parties/party_form.html', {'form': form, 'party': party, 'action': 'Update'})
+    return render(request, 'parties/party_add.html', {'form': form, 'party': party, 'action': 'Update'})
 
 
 @login_required
