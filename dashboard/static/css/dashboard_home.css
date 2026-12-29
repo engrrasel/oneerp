@@ -1,9 +1,13 @@
 .erp-dash-shell {
     max-width: 1320px;
+    width: 100%;
+    min-width: 0;
     margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 1.35rem;
+    overflow-x: clip;
+    padding-bottom: 5.5rem;
 }
 
 .erp-hero {
@@ -46,6 +50,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
+    min-width: 0;
 }
 
 .erp-kpi-top {
@@ -98,6 +103,7 @@
     border-radius: 16px;
     box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.22);
     overflow: hidden;
+    min-width: 0;
 }
 
 .erp-panel-header {
@@ -123,6 +129,7 @@
 .erp-chart-wrap {
     position: relative;
     height: 270px;
+    min-width: 0;
 }
 
 .erp-wallet-list {
@@ -135,10 +142,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     padding: 0.8rem 0.95rem;
     border: 1px solid #f1f5f9;
     background: #f8fafc;
     border-radius: 12px;
+    min-width: 0;
 }
 
 .erp-wallet-name {
@@ -151,6 +160,7 @@
     font-weight: 700;
     color: #0f172a;
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .erp-table thead th {
@@ -186,6 +196,7 @@
     flex-direction: column;
     justify-content: space-between;
     gap: 0.75rem;
+    min-width: 0;
 }
 
 .erp-module-card.is-enabled {
@@ -218,9 +229,39 @@
     }
 }
 
+@media (max-width: 767.98px) {
+    .erp-dash-shell {
+        gap: 0.9rem;
+    }
+
+    .erp-hero {
+        padding: 1.15rem 1.15rem;
+        border-radius: 14px;
+    }
+
+    .erp-panel-header,
+    .erp-panel-body {
+        padding: 0.9rem 1rem;
+    }
+
+    .erp-chart-wrap {
+        height: 220px;
+    }
+
+    .erp-table thead th,
+    .erp-table tbody td {
+        padding: 0.65rem 0.7rem;
+        font-size: 0.82rem;
+    }
+}
+
 @media (max-width: 600px) {
     .erp-kpi-grid,
     .erp-store-grid {
         grid-template-columns: 1fr;
+    }
+
+    .erp-kpi-value {
+        font-size: 1.3rem;
     }
 }

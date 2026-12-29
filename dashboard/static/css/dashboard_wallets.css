@@ -1,0 +1,456 @@
+/* Dashboard Wallets Stylesheet
+Supports the 3-column top row (Card carousel, Total Balance, Cashflow chart),
+mobile Total Balance badge inside the card header, clickable active card
+navigation, and viewport bottom-right floating actions.
+*/
+
+/* Viewport bottom-right floating quick action buttons */
+.yc-floating-actions {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+.yc-float-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.95rem;
+    text-decoration: none;
+    box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.42);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.yc-float-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 16px 28px -8px rgba(15, 23, 42, 0.52);
+}
+
+.yc-float-btn:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+.yc-float-primary {
+    background: #2563eb;
+    color: #ffffff;
+}
+
+.yc-float-primary:hover {
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.yc-float-secondary {
+    background: #ffffff;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+}
+
+.yc-float-secondary:hover {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    color: #4f46e5;
+}
+
+/* 3-column top grid: Card | Total Balance | Cashflow Chart */
+.yc-triple-grid {
+    display: grid;
+    grid-template-columns: minmax(300px, 370px) minmax(220px, 300px) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+    margin-bottom: 1rem;
+    min-width: 0;
+}
+
+.yc-panel {
+    background: #ffffff;
+    border: 1px solid #eef0f6;
+    border-radius: 20px;
+    padding: 1.05rem 1.15rem;
+    box-shadow: 0 12px 28px -24px rgba(15, 23, 42, 0.25);
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.yc-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6rem;
+    margin-bottom: 0.85rem;
+    min-width: 0;
+}
+
+/* Mobile-only Total Balance badge inside "Your card" header */
+.yc-mobile-total-badge {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 0.3rem 0.6rem;
+    flex-shrink: 0;
+}
+
+.yc-mobile-total-label {
+    font-size: 0.62rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #94a3b8;
+    line-height: 1.1;
+}
+
+.yc-mobile-total-value {
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    margin-top: 1px;
+}
+
+.yc-add-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: #f5f6fa;
+    color: #1e293b;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 0.32rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.yc-add-btn:hover {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    color: #4f46e5;
+}
+
+/* 1. Card Section */
+.yc-stage-wrap {
+    position: relative;
+    padding: 0.25rem 1.05rem 0;
+    max-width: 100%;
+    overflow: hidden;
+}
+
+.yc-layer-back {
+    position: absolute;
+    left: 1.75rem;
+    right: 1.75rem;
+    top: 0;
+    height: 162px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, #fb923c 0%, #f43f5e 100%);
+    opacity: 0.82;
+    transform: translateY(-4px) scale(0.96);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.yc-card {
+    position: relative;
+    z-index: 2;
+    border-radius: 18px;
+    padding: 0.95rem 1.1rem;
+    height: 176px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    color: #ffffff;
+    background: linear-gradient(125deg, #1e3a8a 0%, #2563eb 52%, #0ea5e9 100%);
+    box-shadow: 0 16px 30px -18px rgba(37, 99, 235, 0.55);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.yc-card-clickable {
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.yc-card-clickable:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 20px 34px -18px rgba(37, 99, 235, 0.65);
+}
+
+.yc-card-clickable:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+}
+
+.yc-card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.yc-balance {
+    font-size: 1.32rem;
+    font-weight: 800;
+    line-height: 1.15;
+}
+
+.yc-card-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex-shrink: 0;
+}
+
+.yc-eye-btn {
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.78rem;
+}
+
+.yc-chip {
+    width: 36px;
+    height: 24px;
+    border-radius: 6px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.16));
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.yc-card-mid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    min-width: 0;
+}
+
+.yc-number {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.9px;
+    white-space: nowrap;
+}
+
+.yc-card-bottom {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    color: rgba(255, 255, 255, 0.88);
+    min-width: 0;
+}
+
+.yc-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #334155;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.75rem;
+    box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+}
+
+.yc-nav-prev { left: 0.1rem; }
+.yc-nav-next { right: 0.1rem; }
+
+.yc-dots {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin-top: 0.55rem;
+}
+
+.yc-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    background: #cbd5e1;
+    cursor: pointer;
+}
+
+.yc-dot.is-active {
+    width: 16px;
+    background: #1e293b;
+}
+
+/* 2. Total Balance Section */
+.yc-balance-box {
+    flex: 1 1 auto;
+    background: #f8f9fc;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: 176px;
+}
+
+.yc-total-amount {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+/* 3. Chart Section */
+.yc-chart-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    height: 220px;
+    min-height: 190px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+/* Responsive Breakpoints */
+@media (max-width: 1199px) {
+    .yc-triple-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .yc-col-chart {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .erp-dash-shell {
+        padding-bottom: 5.75rem;
+    }
+
+    .yc-triple-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .yc-panel {
+        border-radius: 16px;
+        padding: 0.9rem 0.95rem;
+    }
+
+    .yc-header {
+        margin-bottom: 0.65rem;
+    }
+
+    .yc-stage-wrap {
+        padding: 0.2rem 2.15rem 0;
+    }
+
+    .yc-layer-back {
+        left: 2.55rem;
+        right: 2.55rem;
+        height: 150px;
+        border-radius: 16px;
+    }
+
+    .yc-card {
+        height: 164px;
+        padding: 0.85rem 0.95rem;
+        border-radius: 16px;
+    }
+
+    .yc-balance {
+        font-size: 1.18rem;
+    }
+
+    .yc-number {
+        font-size: 0.72rem;
+        letter-spacing: 0.5px;
+    }
+
+    .yc-nav-btn {
+        width: 28px;
+        height: 28px;
+        font-size: 0.72rem;
+    }
+
+    .yc-nav-prev { left: 0.15rem; }
+    .yc-nav-next { right: 0.15rem; }
+
+    .yc-balance-box {
+        min-height: 112px;
+        padding: 0.9rem 1rem;
+        border-radius: 14px;
+    }
+
+    .yc-total-amount {
+        font-size: 1.45rem;
+    }
+
+    .yc-chart-wrap {
+        height: 215px;
+        min-height: 200px;
+    }
+
+    .yc-floating-actions {
+        right: 0.85rem;
+        bottom: 0.85rem;
+        flex-direction: row;
+        gap: 0.5rem;
+    }
+
+    .yc-float-btn {
+        width: 46px;
+        height: 46px;
+    }
+}
+
+@media (max-width: 420px) {
+    .yc-stage-wrap {
+        padding: 0.2rem 1.95rem 0;
+    }
+
+    .yc-layer-back {
+        left: 2.3rem;
+        right: 2.3rem;
+    }
+
+    .yc-card-mid {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.2rem;
+    }
+
+    .yc-card-bottom {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.15rem;
+    }
+}
