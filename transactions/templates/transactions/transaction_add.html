@@ -57,6 +57,7 @@
                                     name="amount"
                                     class="form-control"
                                     placeholder="0.00"
+                                    value="{{ request.POST.amount|default:'' }}"
                                     required>
                             </div>
                         </div>
@@ -68,6 +69,7 @@
                                 id="id_transaction_date"
                                 name="transaction_date"
                                 class="form-control"
+                                value="{{ request.POST.transaction_date|default:'' }}"
                                 required>
                         </div>
                     </div>
@@ -80,11 +82,44 @@
                         <div class="col-md-6">
                             <label for="id_wallet" class="form-label fw-medium">Wallet <span class="text-danger">*</span></label>
                             <select name="wallet" id="id_wallet" class="form-select" required>
-                                <option value="">Select Wallet</option>
+                                <option
+                                    value=""
+                                    data-account-number=""
+                                    data-bank-name=""
+                                    data-branch-name=""
+                                    data-district=""
+                                    data-routing-number=""
+                                    data-balance="0.00">Select Wallet</option>
                                 {% for wallet in wallets %}
-                                    <option value="{{ wallet.id }}">{{ wallet.name }}</option>
+                                    <option
+                                        value="{{ wallet.id }}"
+                                        data-account-number="{{ wallet.account_number|default:'' }}"
+                                        data-bank-name="{{ wallet.bank_name|default:'' }}"
+                                        data-branch-name="{{ wallet.branch_name|default:'' }}"
+                                        data-district="{{ wallet.district|default:'' }}"
+                                        data-routing-number="{{ wallet.routing_number|default:'' }}"
+                                        data-balance="{{ wallet.current_balance|default:'0.00' }}"
+                                        {% if request.POST.wallet == wallet.id|stringformat:"s" %}selected{% endif %}
+                                    >
+                                        {{ wallet.name }}{% if wallet.account_number %} — {{ wallet.account_number }}{% endif %}
+                                    </option>
                                 {% endfor %}
                             </select>
+
+                            <!-- Selected Wallet Balance Box -->
+                            <div id="walletBalanceBox" class="mt-2 p-3 rounded-3 border bg-light d-none">
+                                <div class="d-flex align-items-start justify-content-between gap-2">
+                                    <div>
+                                        <div class="small text-muted">Account Details</div>
+                                        <div id="selectedWalletMeta" class="fw-semibold text-dark small">—</div>
+                                        <div id="selectedWalletSubMeta" class="text-muted small mt-1"></div>
+                                    </div>
+                                    <div class="text-end text-nowrap">
+                                        <div class="small text-muted">Available Balance</div>
+                                        <div id="selectedWalletBalance" class="fw-bold text-primary">৳ 0.00</div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="col-md-6">
@@ -92,7 +127,12 @@
                             <select name="category" id="id_category" class="form-select" required>
                                 <option value="">Select Category</option>
                                 {% for category in categories %}
-                                    <option value="{{ category.id }}">{{ category.name }}</option>
+                                    <option
+                                        value="{{ category.id }}"
+                                        {% if request.POST.category == category.id|stringformat:"s" %}selected{% endif %}
+                                    >
+                                        {{ category.name }}
+                                    </option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -108,7 +148,12 @@
                             <select name="party" id="id_party" class="form-select">
                                 <option value="">Select Party (Optional)</option>
                                 {% for party in parties %}
-                                    <option value="{{ party.id }}">{{ party.name }}</option>
+                                    <option
+                                        value="{{ party.id }}"
+                                        {% if request.POST.party == party.id|stringformat:"s" %}selected{% endif %}
+                                    >
+                                        {{ party.name }}
+                                    </option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -120,7 +165,8 @@
                                 id="id_invoice_number"
                                 name="invoice_number"
                                 class="form-control"
-                                placeholder="e.g. INV-2026-001">
+                                placeholder="e.g. INV-2026-001"
+                                value="{{ request.POST.invoice_number|default:'' }}">
                         </div>
                     </div>
                 </div>
@@ -133,7 +179,7 @@
                         name="note"
                         class="form-control"
                         rows="3"
-                        placeholder="Add remarks, payment reference, or context..."></textarea>
+                        placeholder="Add remarks, payment reference, or context...">{{ request.POST.note|default:'' }}</textarea>
                 </div>
 
                 <div class="tx-footer">
@@ -151,5 +197,5 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'js/transaction_form.js' %}"></script>
+<script src="{% static 'js/transaction_add.js' %}"></script>
 {% endblock %}

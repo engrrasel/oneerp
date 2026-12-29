@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from django.db import models
-from django.utils import timezone
 from django.db.models import Sum
+from django.utils import timezone
 
 
 class Wallet(models.Model):
@@ -55,6 +55,11 @@ class Wallet(models.Model):
         blank=True
     )
 
+    district = models.CharField(
+        max_length=100,
+        blank=True
+    )
+
     branch_name = models.CharField(
         max_length=100,
         blank=True
@@ -89,16 +94,12 @@ class Wallet(models.Model):
     )
 
     class Meta:
-
         ordering = ['name']
-
         verbose_name = 'Wallet'
-
         verbose_name_plural = 'Wallets'
 
     @property
     def current_balance(self):
-
         from transactions.models import Transaction
 
         income = (
@@ -146,7 +147,8 @@ class Wallet(models.Model):
         )
 
     def __str__(self):
-
+        if self.account_number:
+            return f'{self.name} ({self.account_number})'
         return self.name
 
 
@@ -188,18 +190,14 @@ class WalletTransfer(models.Model):
     )
 
     class Meta:
-
         ordering = [
             '-transfer_date',
             '-id'
         ]
-
         verbose_name = 'Wallet Transfer'
-
         verbose_name_plural = 'Wallet Transfers'
 
     def __str__(self):
-
         return (
             f'{self.from_wallet.name} → '
             f'{self.to_wallet.name}'

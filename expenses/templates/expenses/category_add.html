@@ -1,45 +1,71 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}
-Add Category
+{% block title %}Add Category{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/category_add.css' %}">
 {% endblock %}
 
 {% block content %}
-
-<div class="card p-4">
-
-    <h3 class="mb-4">
-        Add Category
-    </h3>
-
-    <form method="POST">
-
-        {% csrf_token %}
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Name
-            </label>
-
-            <input
-                type="text"
-                name="name"
-                class="form-control"
-                required>
-
+<div class="cat-form-shell py-2">
+    <div class="cat-form-card">
+        <div class="cat-form-header">
+            <div>
+                <h3 class="mb-1 fw-bold text-dark">Add Category</h3>
+                <p class="mb-0 text-muted small">Create a new classification for transactions and reports.</p>
+            </div>
+            <a href="{% url 'category_list' %}" class="btn btn-outline-secondary cat-btn-modern">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+            </a>
         </div>
 
-        <button
-            type="submit"
-            class="btn btn-primary">
+        <form method="POST" id="categoryAddForm" class="cat-form-body">
+            {% csrf_token %}
 
-            Save Category
+            <div>
+                <label for="id_category_name" class="cat-field-label">
+                    Name <span class="text-danger">*</span>
+                </label>
 
-        </button>
+                <div class="cat-input-wrap">
+                    <i class="fa-solid fa-tag cat-input-icon"></i>
+                    <input
+                        type="text"
+                        id="id_category_name"
+                        name="name"
+                        class="cat-form-control"
+                        placeholder="e.g. Office Rent, Utilities, Client Retainer"
+                        maxlength="100"
+                        autocomplete="off"
+                        required>
+                </div>
 
-    </form>
+                <div class="cat-form-hint">
+                    Use a clear, short name so it is easy to filter in lists and reports.
+                </div>
 
+                <div class="cat-presets" aria-label="Quick category suggestions">
+                    <button type="button" class="cat-preset-btn" data-preset="Office Rent">Office Rent</button>
+                    <button type="button" class="cat-preset-btn" data-preset="Utilities">Utilities</button>
+                    <button type="button" class="cat-preset-btn" data-preset="Transport">Transport</button>
+                    <button type="button" class="cat-preset-btn" data-preset="Sales Income">Sales Income</button>
+                </div>
+            </div>
+
+            <div class="cat-form-footer">
+                <a href="{% url 'category_list' %}" class="btn btn-outline-secondary cat-btn-modern">
+                    Cancel
+                </a>
+                <button type="submit" id="catSubmitBtn" class="btn btn-primary cat-btn-modern">
+                    <i class="fa-solid fa-check me-1"></i> Save Category
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'js/category_add.js' %}"></script>
 {% endblock %}

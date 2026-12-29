@@ -1,0 +1,124 @@
+.cat-form-shell {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.cat-form-card {
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.08);
+    border-radius: 18px;
+    box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.25);
+    overflow: hidden;
+}
+
+.cat-form-header {
+    padding: 1.5rem 1.75rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%);
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.cat-form-body {
+    padding: 1.75rem;
+}
+
+.cat-field-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.45rem;
+}
+
+.cat-input-wrap {
+    position: relative;
+}
+
+.cat-input-icon {
+    position: absolute;
+    left: 0.95rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    font-size: 0.9rem;
+    pointer-events: none;
+}
+
+.cat-form-control {
+    width: 100%;
+    padding: 0.72rem 0.95rem 0.72rem 2.55rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    color: #0f172a;
+    background: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cat-form-control:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.cat-form-hint {
+    font-size: 0.8rem;
+    color: #64748b;
+    margin-top: 0.45rem;
+}
+
+.cat-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.75rem;
+}
+
+.cat-preset-btn {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cat-preset-btn:hover {
+    border-color: #93c5fd;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+
+.cat-form-footer {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #f1f5f9;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.65rem;
+}
+
+.cat-btn-modern {
+    border-radius: 10px;
+    padding: 0.62rem 1.15rem;
+    font-weight: 600;
+    font-size: 0.92rem;
+}
+
+@media (max-width: 768px) {
+    .cat-form-header,
+    .cat-form-body {
+        padding: 1.15rem;
+    }
+
+    .cat-form-footer .btn {
+        flex: 1 1 auto;
+    }
+}

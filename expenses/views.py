@@ -8,6 +8,12 @@ from django.contrib.auth.decorators import login_required
 
 from .models import Category
 
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect, render
+
+
 
 @login_required
 def category_list(request):
@@ -26,27 +32,45 @@ def category_list(request):
     )
 
 
+
+
+
 @login_required
 def category_add(request):
+    context = {
+        'active_tab': 'categories',
+    }
 
     if request.method == 'POST':
+        name = (request.POST.get('name') or '').strip()
+        context['name'] = name
 
-        Category.objects.create(
+        if not name:
+            messages.error(request, 'Category name is required.')
+            return render(request, 'expenses/category_add.html', context)
+
+        exists = Category.objects.filter(
             user=request.user,
-            name=request.POST.get('name'),
-            
-        )
+            name__iexact=name,
+        ).exists()
 
-        return redirect('category_list')
+        if exists:
+            messages.warning(request, f'Category "{name}" already exists.')
+            return render(request, 'expenses/category_add.html', context)
 
-    return render(
-        request,
-        'expenses/category_add.html',
+        try:
+            with transaction.atomic():
+                Category.objects.create(
+                    user=request.user,
+                    name=name,
+                )
+            messages.success(request, f'Category "{name}" added successfully.')
+            return redirect('category_list')
+        except IntegrityError:
+            messages.warning(request, f'Category "{name}" already exists.')
+            return render(request, 'expenses/category_add.html', context)
 
-        {
-            'active_tab': 'categories',
-    }
-)
+    return render(request, 'expenses/category_add.html', context)
 
 
 @login_required

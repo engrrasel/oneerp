@@ -1,93 +1,113 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}
-Categories
+{% block title %}Categories{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/category_list.css' %}">
 {% endblock %}
 
 {% block content %}
+<div class="cat-shell py-2">
+    <div class="cat-card">
+        <div class="cat-header">
+            <div>
+                <h3 class="mb-1 fw-bold text-dark">Categories</h3>
+                <p class="mb-0 text-muted small">Organize income and expense classifications for clean reporting.</p>
+            </div>
+            <a href="{% url 'category_add' %}" class="btn btn-primary cat-btn-modern">
+                <i class="fa-solid fa-plus me-1"></i> Add Category
+            </a>
+        </div>
 
-<div class="card p-4">
+        <div class="cat-toolbar">
+            <div class="cat-filter-pills" role="group" aria-label="Filter categories">
+                <button type="button" class="cat-filter-btn active" data-filter="all">All</button>
+                <button type="button" class="cat-filter-btn" data-filter="income">Income</button>
+                <button type="button" class="cat-filter-btn" data-filter="expense">Expense</button>
+            </div>
 
-    <div class="d-flex justify-content-between mb-3">
+            <div class="cat-search-box">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input
+                    type="search"
+                    id="catSearchInput"
+                    class="form-control"
+                    placeholder="Search category...">
+            </div>
+        </div>
 
-        <h3>Categories</h3>
+        <div class="table-responsive">
+            <table class="table cat-table mb-0">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th class="text-end" style="width: 140px;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for category in categories %}
+                    <tr
+                        class="cat-row"
+                        data-type="{{ category.type }}"
+                        data-name="{{ category.name }}">
+                        <td class="fw-medium text-dark">{{ category.name }}</td>
+                        <td>
+                            {% if category.type == 'income' %}
+                                <span class="cat-badge cat-badge-income">
+                                    <i class="fa-solid fa-arrow-down-left"></i> Income
+                                </span>
+                            {% elif category.type == 'expense' %}
+                                <span class="cat-badge cat-badge-expense">
+                                    <i class="fa-solid fa-arrow-up-right"></i> Expense
+                                </span>
+                            {% else %}
+                                <span class="cat-badge cat-badge-neutral">
+                                    {{ category.type|title }}
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="cat-actions justify-content-end">
+                                <a href="{% url 'category_edit' category.id %}"
+                                   class="cat-action-btn cat-action-edit"
+                                   title="Edit"
+                                   aria-label="Edit">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </a>
+                                <a href="{% url 'category_delete' category.id %}"
+                                   class="cat-action-btn cat-action-delete cat-delete-link"
+                                   data-category-name="{{ category.name }}"
+                                   title="Delete"
+                                   aria-label="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="3" class="cat-empty-state">
+                            <div class="fw-semibold text-dark mb-1">No categories found</div>
+                            <div class="small">Click <strong>Add Category</strong> above to create one.</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
 
-        <a href="{% url 'category_add' %}"
-           class="btn btn-primary">
-
-            Add Category
-
-        </a>
-
+                    <tr id="catFilterEmptyRow" class="d-none">
+                        <td colspan="3" class="cat-empty-state">
+                            <div class="fw-semibold text-dark mb-1">No matching categories</div>
+                            <div class="small">Try changing the type filter or search keyword.</div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
-
-    <table class="table">
-
-        <thead>
-
-            <tr>
-
-                <th>Name</th>
-
-                <th>Type</th>
-
-                <th width="180">
-                    Actions
-                </th>
-
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-            {% for category in categories %}
-
-            <tr>
-
-                <td>{{ category.name }}</td>
-
-                <td>{{ category.type|title }}</td>
-
-                <td>
-
-                    <a href="{% url 'category_edit' category.id %}"
-                       class="btn btn-sm btn-warning">
-
-                        Edit
-
-                    </a>
-
-                    <a href="{% url 'category_delete' category.id %}"
-                       class="btn btn-sm btn-danger"
-                       onclick="return confirm('Delete this category?')">
-
-                        Delete
-
-                    </a>
-
-                </td>
-
-            </tr>
-
-            {% empty %}
-
-            <tr>
-
-                <td colspan="3">
-
-                    No categories found.
-
-                </td>
-
-            </tr>
-
-            {% endfor %}
-
-        </tbody>
-
-    </table>
-
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'js/category_list.js' %}"></script>
 {% endblock %}

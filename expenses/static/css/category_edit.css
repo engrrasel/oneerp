@@ -1,0 +1,151 @@
+.cat-form-shell {
+    max-width: 780px;
+    margin: 0 auto;
+}
+
+.cat-form-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px -15px rgba(15, 23, 42, 0.16);
+    overflow: hidden;
+}
+
+.cat-form-header {
+    padding: 1.35rem 1.75rem;
+    background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+    border-bottom: 1px solid #e2e8f0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.cat-form-body {
+    padding: 1.75rem;
+}
+
+.cat-field-label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 0.5rem;
+}
+
+.cat-input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.cat-input-icon {
+    position: absolute;
+    left: 1rem;
+    color: #64748b;
+    font-size: 0.92rem;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.cat-form-control,
+.cat-select-control {
+    display: block;
+    width: 100%;
+    height: 46px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: #0f172a;
+    background-color: #ffffff;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cat-form-control {
+    padding: 0.65rem 1rem 0.65rem 2.65rem;
+}
+
+.cat-select-control {
+    padding: 0.65rem 2.4rem 0.65rem 1rem;
+}
+
+.cat-form-control:focus,
+.cat-select-control:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.cat-type-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin-top: 0.75rem;
+}
+
+.cat-type-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    border-radius: 999px;
+    padding: 0.38rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.cat-type-pill:hover {
+    background: #f1f5f9;
+}
+
+.cat-type-pill.active-income {
+    border-color: #10b981;
+    background: rgba(16, 185, 129, 0.14);
+    color: #065f46;
+}
+
+.cat-type-pill.active-expense {
+    border-color: #ef4444;
+    background: rgba(239, 68, 68, 0.14);
+    color: #991b1b;
+}
+
+.cat-form-footer {
+    margin-top: 1.75rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid #e2e8f0;
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.65rem;
+}
+
+.cat-btn-modern {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    padding: 0.6rem 1.15rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+    .cat-form-header,
+    .cat-form-body {
+        padding: 1.15rem;
+    }
+
+    .cat-form-footer {
+        flex-direction: column-reverse;
+    }
+
+    .cat-form-footer .btn {
+        width: 100%;
+    }
+}

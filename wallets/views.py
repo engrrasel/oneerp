@@ -171,9 +171,17 @@ def wallet_add(request):
     )
 
 
+from decimal import Decimal, InvalidOperation
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .models import Wallet
+
+
 @login_required
 def wallet_edit(request, pk):
-
     wallet = get_object_or_404(
         Wallet,
         pk=pk,
@@ -181,66 +189,71 @@ def wallet_edit(request, pk):
     )
 
     if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        if not name:
+            messages.error(request, 'Wallet name is required.')
+            return render(
+                request,
+                'wallets/wallet_edit.html',
+                {
+                    'active_tab': 'wallets',
+                    'wallet': wallet,
+                },
+            )
 
-        wallet.name = request.POST.get(
-            'name',
-            ''
-        ).strip()
+        raw_opening = request.POST.get('opening_balance', '0').strip()
+        try:
+            opening_balance = Decimal(raw_opening)
+            if opening_balance < 0:
+                raise InvalidOperation
+        except (InvalidOperation, ValueError):
+            messages.error(
+                request,
+                'Opening balance must be a valid non-negative number.',
+            )
+            return render(
+                request,
+                'wallets/wallet_edit.html',
+                {
+                    'active_tab': 'wallets',
+                    'wallet': wallet,
+                },
+            )
 
-        wallet.wallet_type = request.POST.get(
-            'wallet_type',
-            'cash'
-        )
+        wallet_group = request.POST.get('wallet_group', wallet.wallet_group)
+        if wallet_group not in dict(Wallet.WALLET_GROUPS):
+            wallet_group = 'personal'
 
-        wallet.opening_balance = (
-            request.POST.get(
-                'opening_balance'
-            ) or 0
-        )
+        wallet_type = request.POST.get('wallet_type', wallet.wallet_type)
+        if wallet_type not in dict(Wallet.WALLET_TYPES):
+            wallet_type = 'cash'
 
-        wallet.bank_name = request.POST.get(
-            'bank_name',
-            ''
-        ).strip()
+        wallet.name = name
+        wallet.wallet_group = wallet_group
+        wallet.wallet_type = wallet_type
+        wallet.opening_balance = opening_balance
 
-        wallet.branch_name = request.POST.get(
-            'branch_name',
-            ''
-        ).strip()
-
-        wallet.account_name = request.POST.get(
-            'account_name',
-            ''
-        ).strip()
-
-        wallet.account_number = request.POST.get(
-            'account_number',
-            ''
-        ).strip()
-
-        wallet.mobile_number = request.POST.get(
-            'mobile_number',
-            ''
-        ).strip()
+        wallet.bank_name = request.POST.get('bank_name', '').strip()
+        wallet.district = request.POST.get('district', '').strip()
+        wallet.branch_name = request.POST.get('branch_name', '').strip()
+        wallet.account_name = request.POST.get('account_name', '').strip()
+        wallet.account_number = request.POST.get('account_number', '').strip()
+        wallet.routing_number = request.POST.get('routing_number', '').strip()
+        wallet.mobile_number = request.POST.get('mobile_number', '').strip()
+        wallet.is_active = request.POST.get('is_active') == 'on'
 
         wallet.save()
 
-        messages.success(
-            request,
-            'Wallet updated successfully.'
-        )
-
-        return redirect(
-            'wallet_list'
-        )
+        messages.success(request, 'Wallet updated successfully.')
+        return redirect('wallet_list')
 
     return render(
         request,
         'wallets/wallet_edit.html',
         {
             'active_tab': 'wallets',
-            'wallet': wallet
-        }
+            'wallet': wallet,
+        },
     )
 
 @login_required

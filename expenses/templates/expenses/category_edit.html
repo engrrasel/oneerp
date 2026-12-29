@@ -1,74 +1,87 @@
 {% extends 'base.html' %}
+{% load static %}
 
-{% block title %}
-Edit Category
+{% block title %}Edit Category{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/category_edit.css' %}">
 {% endblock %}
 
 {% block content %}
-
-<div class="card p-4">
-
-    <h3 class="mb-4">
-        Edit Category
-    </h3>
-
-    <form method="POST">
-
-        {% csrf_token %}
-
-        <div class="mb-3">
-
-            <label class="form-label">
-                Name
-            </label>
-
-            <input
-                type="text"
-                name="name"
-                class="form-control"
-                value="{{ category.name }}"
-                required>
-
+<div class="cat-form-shell py-2">
+    <div class="cat-form-card">
+        <div class="cat-form-header">
+            <div>
+                <h3 class="mb-1 fw-bold text-dark">Edit Category</h3>
+                <p class="mb-0 text-muted small">Update category name or classification for reporting.</p>
+            </div>
+            <a href="{% url 'category_list' %}" class="btn btn-outline-secondary cat-btn-modern">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to List
+            </a>
         </div>
 
-        <div class="mb-3">
+        <form method="POST" id="categoryEditForm" class="cat-form-body">
+            {% csrf_token %}
 
-            <label class="form-label">
-                Type
-            </label>
+            <div class="mb-4">
+                <label for="id_category_name" class="cat-field-label">
+                    Name <span class="text-danger">*</span>
+                </label>
 
-            <select
-                name="category_type"
-                class="form-select">
+                <div class="cat-input-wrap">
+                    <i class="fa-solid fa-tag cat-input-icon"></i>
+                    <input
+                        type="text"
+                        id="id_category_name"
+                        name="name"
+                        class="cat-form-control"
+                        value="{{ category.name }}"
+                        maxlength="100"
+                        autocomplete="off"
+                        required>
+                </div>
+            </div>
 
-                <option value="income"
-                    {% if category.type == 'income' %}
-                    selected
-                    {% endif %}>
-                    Income
-                </option>
+            <div>
+                <label for="id_category_type" class="cat-field-label">
+                    Type
+                </label>
 
-                <option value="expense"
-                    {% if category.type == 'expense' %}
-                    selected
-                    {% endif %}>
-                    Expense
-                </option>
+                <select
+                    id="id_category_type"
+                    name="category_type"
+                    class="cat-select-control">
+                    <option value="income" {% if category.category_type == 'income' %}selected{% endif %}>
+                        Income
+                    </option>
+                    <option value="expense" {% if category.category_type == 'expense' %}selected{% endif %}>
+                        Expense
+                    </option>
+                </select>
 
-            </select>
+                <div class="cat-type-pills" aria-label="Quick type selection">
+                    <button type="button" class="cat-type-pill" data-type-value="income">
+                        <i class="fa-solid fa-arrow-down-left me-1"></i> Income
+                    </button>
+                    <button type="button" class="cat-type-pill" data-type-value="expense">
+                        <i class="fa-solid fa-arrow-up-right me-1"></i> Expense
+                    </button>
+                </div>
+            </div>
 
-        </div>
-
-        <button
-            type="submit"
-            class="btn btn-primary">
-
-            Update Category
-
-        </button>
-
-    </form>
-
+            <div class="cat-form-footer">
+                <a href="{% url 'category_list' %}" class="btn btn-outline-secondary cat-btn-modern">
+                    Cancel
+                </a>
+                <button type="submit" id="catSubmitBtn" class="btn btn-primary cat-btn-modern">
+                    <i class="fa-solid fa-check me-1"></i> Update Category
+                </button>
+            </div>
+        </form>
+    </div>
 </div>
+{% endblock %}
 
+{% block extra_js %}
+<script src="{% static 'js/category_edit.js' %}"></script>
 {% endblock %}
