@@ -1,178 +1,154 @@
 {% extends 'base.html' %}
 {% load static %}
 
-{% block title %}
-Parties
-{% endblock %}
+{% block title %}Parties{% endblock %}
 
 {% block extra_css %}
-
-<link rel="stylesheet" href="{% static 'parties/css/party_list.css' %}">
+<link rel="stylesheet" href="{% static 'parties/css/party_list.css' %}?v=6">
 {% endblock %}
 
 {% block content %}
-
 <div class="content-wrapper">
 
+    <!-- Header -->
+    <div class="page-header">
+        <div>
+            <h2>Parties</h2>
+            <p class="page-subtitle">Total {{ parties.count }} Parties</p>
+        </div>
 
-<!-- Header -->
-
-<div class="page-header">
-
-    <div>
-        <h2>Parties</h2>
-
-        <p class="page-subtitle">
-            Total {{ parties.count }} Parties
-        </p>
+        <a href="{% url 'parties:party_create' %}"
+           class="add-party-btn"
+           aria-label="Add Party"
+           title="Add Party">
+            <i class="fas fa-plus" aria-hidden="true"></i>
+            <span>Add Party</span>
+        </a>
     </div>
 
-    <a href="{% url 'parties:party_create' %}"
-       class="add-party-btn">
-
-        <i class="fas fa-plus"></i>
-        Add Party
-
-    </a>
-
-</div>
-
-<!-- Search -->
-
-<div class="search-card">
-
-    <input
-        type="text"
-        id="partySearch"
-        placeholder="Search by name, phone or email...">
-
-</div>
-
-<!-- Table Header -->
-
-<div class="party-list-header">
-
-    <div>Name</div>
-    <div>Phone</div>
-    <div>Email</div>
-    <div>Type</div>
-    <div>Balance</div>
-    <div>Actions</div>
-
-</div>
-
-<!-- Party List -->
-
-<div id="partyList">
-
-    {% for party in parties %}
-
-    <div class="party-row"
-         data-search="{{ party.name|default:''|lower }} {{ party.phone|default:''|lower }} {{ party.email|default:''|lower }}"
-         onclick="window.location.href='{% url 'parties:party_detail' party.pk %}'">
-
-        <div>
-            <a href="{% url 'parties:party_detail' party.pk %}"
-               class="party-name"
-               onclick="event.stopPropagation();">
-
-                {{ party.name }}
-
-            </a>
-        </div>
-
-        <div>
-            {{ party.phone|default:"-" }}
-        </div>
-
-        <div class="party-email">
-            {{ party.email|default:"-" }}
-        </div>
-
-        <div>
-            <span class="role-badge">
-                {{ party.party_type|default:"Party" }}
-            </span>
-        </div>
-
-        <div class="party-balance">
-            ৳ {{ party.balance|default:"0.00" }}
-        </div>
-
-        <div class="party-actions">
-
-            <a href="{% url 'parties:party_update' party.pk %}"
-               class="edit-btn"
-               title="Edit Party"
-               onclick="event.stopPropagation();">
-
-                <i class="fas fa-edit"></i>
-
-            </a>
-
-            <a href="{% url 'parties:party_delete' party.pk %}"
-               class="delete-btn"
-               title="Delete Party"
-               onclick="event.stopPropagation(); return confirm('Are you sure you want to delete this party?');">
-
-                <i class="fas fa-trash"></i>
-
-            </a>
-
-        </div>
-
+    <!-- Search -->
+    <div class="search-card">
+        <input
+            type="text"
+            id="partySearch"
+            placeholder="Search by name, phone or email..."
+            autocomplete="off">
     </div>
 
-    {% empty %}
-
-    <div class="empty-state">
-
-        <i class="fas fa-users"></i>
-
-        <h3>No Parties Found</h3>
-
-        <p>
-            You have not added any parties yet.
-        </p>
-
+    <!-- Table Header -->
+    <div class="party-list-header">
+        <div>Name</div>
+        <div>Phone</div>
+        <div>Email</div>
+        <div>Type</div>
+        <div>Balance</div>
+        <div>Actions</div>
     </div>
 
-    {% endfor %}
+    <!-- Party List -->
+    <div id="partyList">
+        {% for party in parties %}
+        <div class="party-row"
+             data-search="{{ party.name|default:''|lower }} {{ party.phone|default:''|lower }} {{ party.email|default:''|lower }} {{ party.party_type|default:''|lower }}"
+             onclick="window.location.href='{% url 'parties:party_detail' party.pk %}'">
+
+            <div class="party-name-wrap">
+                <span class="party-avatar" aria-hidden="true">
+                    {{ party.name|default:"P"|slice:":1" }}
+                </span>
+                <a href="{% url 'parties:party_detail' party.pk %}"
+                   class="party-name"
+                   onclick="event.stopPropagation();">
+                    {{ party.name }}
+                </a>
+            </div>
+
+            <div class="party-phone">
+                {% if party.phone %}
+                    <i class="fas fa-phone-alt me-1 d-md-none" aria-hidden="true"></i>{{ party.phone }}
+                {% else %}
+                    <span class="d-none d-md-inline">-</span>
+                {% endif %}
+            </div>
+
+            <div class="party-email">
+                {% if party.email %}
+                    <i class="fas fa-envelope me-1 d-md-none" aria-hidden="true"></i>{{ party.email }}
+                {% else %}
+                    <span class="d-none d-md-inline">-</span>
+                {% endif %}
+            </div>
+
+            <div>
+                <span class="role-badge">
+                    {{ party.party_type|default:"Party" }}
+                </span>
+            </div>
+
+            <div class="party-balance">
+                ৳ {{ party.balance|default:"0.00" }}
+            </div>
+
+            <div class="party-actions">
+                <a href="{% url 'parties:party_update' party.pk %}"
+                   class="edit-btn"
+                   title="Edit Party"
+                   aria-label="Edit {{ party.name }}"
+                   onclick="event.stopPropagation();">
+                    <i class="fas fa-edit" aria-hidden="true"></i>
+                </a>
+
+                <a href="{% url 'parties:party_delete' party.pk %}"
+                   class="delete-btn"
+                   title="Delete Party"
+                   aria-label="Delete {{ party.name }}"
+                   onclick="event.stopPropagation(); return confirm('Are you sure you want to delete this party?');">
+                    <i class="fas fa-trash" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <i class="fas fa-users" aria-hidden="true"></i>
+            <h3>No Parties Found</h3>
+            <p>You have not added any parties yet.</p>
+        </div>
+        {% endfor %}
+
+        <div id="partySearchEmpty" class="empty-state" style="display: none;">
+            <i class="fas fa-search" aria-hidden="true"></i>
+            <h3>No Matching Parties</h3>
+            <p>Try searching with a different name, phone number, or email.</p>
+        </div>
+    </div>
 
 </div>
-
-
-</div>
-
 {% endblock %}
 
 {% block extra_js %}
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-
     const searchInput = document.getElementById('partySearch');
+    const rows = Array.from(document.querySelectorAll('.party-row'));
+    const emptySearchState = document.getElementById('partySearchEmpty');
 
-    searchInput.addEventListener('keyup', function () {
+    if (!searchInput) return;
 
-        const filter = this.value.toLowerCase();
-        const rows = document.querySelectorAll('.party-row');
+    searchInput.addEventListener('input', function () {
+        const filter = this.value.trim().toLowerCase();
+        let visibleCount = 0;
 
         rows.forEach(function (row) {
-
-            const text = row.dataset.search;
-
-            if (text.includes(filter)) {
-                row.style.display = 'grid';
-            } else {
-                row.style.display = 'none';
-            }
-
+            const text = (row.dataset.search || '').toLowerCase();
+            const isMatch = text.includes(filter);
+            row.style.display = isMatch ? '' : 'none';
+            if (isMatch) visibleCount += 1;
         });
 
+        if (emptySearchState && rows.length > 0) {
+            emptySearchState.style.display = visibleCount === 0 ? '' : 'none';
+        }
     });
-
 });
 </script>
-
 {% endblock %}

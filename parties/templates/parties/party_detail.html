@@ -2,12 +2,10 @@
 {% load static %}
 {% load humanize %}
 
-{% block title %}
-Party Details - {{ party.name }}
-{% endblock %}
+{% block title %}Party Details - {{ party.name }}{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'parties/css/party_detail.css' %}">
+<link rel="stylesheet" href="{% static 'parties/css/party_detail.css' %}?v=6">
 {% endblock %}
 
 {% block content %}
@@ -15,7 +13,7 @@ Party Details - {{ party.name }}
 
     <div class="profile-card">
         <div class="profile-left">
-            <div class="avatar">
+            <div class="avatar" aria-hidden="true">
                 <i class="fas fa-user-friends"></i>
             </div>
             <div class="party-info">
@@ -25,30 +23,30 @@ Party Details - {{ party.name }}
                 </h1>
                 <div class="party-meta">
                     {% if party.phone %}
-                    <span><i class="fas fa-phone"></i> {{ party.phone }}</span>
+                    <span><i class="fas fa-phone" aria-hidden="true"></i> {{ party.phone }}</span>
                     {% endif %}
                     {% if party.email %}
-                    <span><i class="fas fa-envelope"></i> {{ party.email }}</span>
+                    <span><i class="fas fa-envelope" aria-hidden="true"></i> {{ party.email }}</span>
                     {% endif %}
                     {% if party.address %}
-                    <span><i class="fas fa-location-dot"></i> {{ party.address }}</span>
+                    <span><i class="fas fa-location-dot" aria-hidden="true"></i> {{ party.address }}</span>
                     {% endif %}
                 </div>
             </div>
         </div>
         <div class="action-buttons">
             <a href="{% url 'parties:party_list' %}" class="btn-light">
-                <i class="fas fa-arrow-left"></i> Back
+                <i class="fas fa-arrow-left" aria-hidden="true"></i> Back
             </a>
             <a href="{% url 'parties:party_update' party.pk %}" class="btn-primary">
-                <i class="fas fa-pen"></i> Edit
+                <i class="fas fa-pen" aria-hidden="true"></i> Edit
             </a>
         </div>
     </div>
 
     <div class="summary-grid">
         <div class="summary-card">
-            <div class="icon-box blue">
+            <div class="icon-box blue" aria-hidden="true">
                 <i class="fas fa-wallet"></i>
             </div>
             <div>
@@ -58,7 +56,7 @@ Party Details - {{ party.name }}
         </div>
 
         <div class="summary-card">
-            <div class="icon-box green">
+            <div class="icon-box green" aria-hidden="true">
                 <i class="fas fa-arrow-down"></i>
             </div>
             <div>
@@ -68,7 +66,7 @@ Party Details - {{ party.name }}
         </div>
 
         <div class="summary-card">
-            <div class="icon-box red">
+            <div class="icon-box red" aria-hidden="true">
                 <i class="fas fa-arrow-up"></i>
             </div>
             <div>
@@ -78,7 +76,7 @@ Party Details - {{ party.name }}
         </div>
 
         <div class="summary-card">
-            <div class="icon-box {% if opening_balance >= 0 %}green{% else %}red{% endif %}">
+            <div class="icon-box {% if opening_balance >= 0 %}green{% else %}red{% endif %}" aria-hidden="true">
                 <i class="fas fa-wallet"></i>
             </div>
             <div>
@@ -87,8 +85,8 @@ Party Details - {{ party.name }}
             </div>
         </div>
 
-        <div class="summary-card">
-            <div class="icon-box {% if status == 'You Will Receive' %}green{% elif status == 'You Need To Pay' %}red{% else %}blue{% endif %}">
+        <div class="summary-card summary-card--status">
+            <div class="icon-box {% if status == 'You Will Receive' %}green{% elif status == 'You Need To Pay' %}red{% else %}blue{% endif %}" aria-hidden="true">
                 {% if status == 'You Will Receive' %}
                     <i class="fas fa-hand-holding-dollar"></i>
                 {% elif status == 'You Need To Pay' %}
@@ -131,32 +129,32 @@ Party Details - {{ party.name }}
                     <tbody>
                     {% for transaction in transactions %}
                         <tr>
-                            <td>{{ transaction.transaction_date }}</td>
-                            <td><strong class="text-muted">{{ transaction.invoice_number|default:"-" }}</strong></td>
-                            <td>
+                            <td data-label="Date">{{ transaction.date }}</td>
+                            <td data-label="Invoice No"><strong class="text-muted">{{ transaction.invoice_number|default:"-" }}</strong></td>
+                            <td data-label="Wallet/Method">
                                 {% if transaction.wallet %}
-                                    <span class="wallet-tag"><i class="fas fa-vault"></i> {{ transaction.wallet.name }}</span>
+                                    <span class="wallet-tag"><i class="fas fa-vault" aria-hidden="true"></i> {{ transaction.wallet.name }}</span>
                                 {% else %}
                                     <span class="text-muted">-</span>
                                 {% endif %}
                             </td>
-                            <td>
+                            <td data-label="Type">
                                 <span class="badge {% if transaction.transaction_type == 'income' %}receive{% else %}pay{% endif %}">
                                     {% if transaction.transaction_type == 'income' %}Receive{% else %}Pay{% endif %}
                                 </span>
                             </td>
-                            <td>৳ {{ transaction.amount|floatformat:2|intcomma }}</td>
-                            <td>{{ transaction.notes|default:"-" }}</td>
-                            <td>
+                            <td data-label="Amount">৳ {{ transaction.amount|floatformat:2|intcomma }}</td>
+                            <td data-label="Notes">{{ transaction.notes|default:"-" }}</td>
+                            <td data-label="Action">
                                 <div class="action-group">
-                                    <a href="{% url 'parties:transaction_history' transaction.pk %}" class="btn-history" title="History">
-                                        <i class="fas fa-clock-rotate-left"></i>
+                                    <a href="{% url 'parties:transaction_history' transaction.pk %}" class="btn-history" title="History" aria-label="Transaction History">
+                                        <i class="fas fa-clock-rotate-left" aria-hidden="true"></i>
                                     </a>
-                                    <a href="{% url 'parties:transaction_update' transaction.pk %}" class="btn-edit" title="Edit">
-                                        <i class="fas fa-pen"></i>
+                                    <a href="{% url 'parties:transaction_update' transaction.pk %}" class="btn-edit" title="Edit" aria-label="Edit Transaction">
+                                        <i class="fas fa-pen" aria-hidden="true"></i>
                                     </a>
-                                    <a href="{% url 'parties:transaction_delete' transaction.pk %}" class="btn-delete" title="Delete" onclick="return confirm('Are you sure?')">
-                                        <i class="fas fa-trash"></i>
+                                    <a href="{% url 'parties:transaction_delete' transaction.pk %}" class="btn-delete" title="Delete" aria-label="Delete Transaction" onclick="return confirm('Are you sure?')">
+                                        <i class="fas fa-trash" aria-hidden="true"></i>
                                     </a>
                                 </div>
                             </td>
@@ -165,7 +163,7 @@ Party Details - {{ party.name }}
                         <tr>
                             <td colspan="7">
                                 <div class="empty-state">
-                                    <i class="fas fa-folder-open"></i>
+                                    <i class="fas fa-folder-open" aria-hidden="true"></i>
                                     <h4>No Transactions Found</h4>
                                 </div>
                             </td>
@@ -180,42 +178,51 @@ Party Details - {{ party.name }}
             <div class="card-header">
                 <h3 id="form-card-title">{% if edit_mode %}Edit Transaction{% else %}Add Transaction{% endif %}</h3>
             </div>
-            <form method="post" id="transaction-form">
+            <form method="post"
+                  id="transaction-form"
+                  data-edit-mode="{% if edit_mode %}true{% else %}false{% endif %}"
+                  data-current-status="{{ status|escapejs }}"
+                  data-current-amount="{{ status_amount|default:'0' }}">
                 {% csrf_token %}
-                <div class="form-group">
-                    <label>Transaction Type</label>
-                    {{ transaction_form.transaction_type }}
+                <div class="tx-form-grid">
+                    <div class="form-group">
+                        <label for="id_transaction_type">Transaction Type</label>
+                        {{ transaction_form.transaction_type }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_amount">Amount</label>
+                        {{ transaction_form.amount }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_wallet">Wallet / Account</label>
+                        {{ transaction_form.wallet }}
+                    </div>
+                    <div class="form-group">
+                        <label for="id_invoice_number">Invoice No.</label>
+                        {{ transaction_form.invoice_number }}
+                    </div>
+                    <div class="form-group form-group--full">
+                        <label for="id_date">Date</label>
+                        {{ transaction_form.date }}
+                    </div>
+                    <div class="form-group form-group--full">
+                        <label for="id_notes">Note</label>
+                        {{ transaction_form.notes }}
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label>Amount</label>
-                    {{ transaction_form.amount }}
-                </div>
-                <div class="form-group">
-                    <label>Wallet / Account</label>
-                    {{ transaction_form.wallet }}
-                </div>
-                <div class="form-group">
-                    <label>Invoice Number (Optional)</label>
-                    {{ transaction_form.invoice_number }}
-                </div>
-                <div class="form-group">
-                    <label>Date</label>
-                    {{ transaction_form.date }}
-                </div>
-                <div class="form-group">
-                    <label>Note</label>
-                    {{ transaction_form.notes }}
-                </div>
-                <button type="submit" class="save-btn" id="submit-btn">
+
+                <div class="tx-form-footer">
+                    <button type="submit" class="save-btn" id="submit-btn">
+                        {% if edit_mode %}
+                            <i class="fas fa-pen" aria-hidden="true"></i> Update Transaction
+                        {% else %}
+                            <i class="fas fa-save" aria-hidden="true"></i> Save Transaction
+                        {% endif %}
+                    </button>
                     {% if edit_mode %}
-                        <i class="fas fa-pen"></i> Update Transaction
-                    {% else %}
-                        <i class="fas fa-save"></i> Save Transaction
+                    <a href="{% url 'parties:party_detail' party.pk %}" class="cancel-btn">Cancel Edit</a>
                     {% endif %}
-                </button>
-                {% if edit_mode %}
-                <a href="{% url 'parties:party_detail' party.pk %}" class="cancel-btn" style="display: block; text-align: center; margin-top: 10px; color: #6b7280; text-decoration: none;">Cancel Edit</a>
-                {% endif %}
+                </div>
             </form>
         </div>
     </div>
@@ -224,84 +231,5 @@ Party Details - {{ party.name }}
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'parties/js/party_detail.js' %}"></script>
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const typeSelect = document.querySelector('[name="transaction_type"]');
-        const amountInput = document.querySelector('[name="amount"]');
-        const notesInput = document.querySelector('[name="notes"]');
-        const submitBtn = document.getElementById('submit-btn');
-        const isEditMode = {% if edit_mode %}true{% else %}false{% endif %};
-        
-        let currentStatus = "{{ status }}"; 
-        let currentAmount = parseFloat("{{ status_amount }}") || 0;
-        
-        // লাইভ প্রিভিউ সেকশন তৈরি
-        const previewDiv = document.createElement('div');
-        previewDiv.style.fontSize = '13px';
-        previewDiv.style.marginBottom = '12px';
-        previewDiv.style.fontWeight = '500';
-        previewDiv.style.padding = '8px 12px';
-        previewDiv.style.borderRadius = '6px';
-        previewDiv.style.backgroundColor = '#f3f4f6';
-        previewDiv.style.display = 'none';
-        submitBtn.parentNode.insertBefore(previewDiv, submitBtn);
-
-        function updateFormUI() {
-            const type = typeSelect.value;
-            const amount = parseFloat(amountInput.value) || 0;
-
-            // ডাইনামিক বাটন কালার ও টেক্সট নির্ধারণ (যদি এডিট মোড না থাকে)
-            if (!isEditMode) {
-                if (type === 'receive' || type === 'income') {
-                    submitBtn.innerHTML = '<i class="fas fa-arrow-down"></i> Collect Money';
-                    submitBtn.style.backgroundColor = '#10b981'; 
-                    if(notesInput) notesInput.placeholder = "e.g., Received advance payment / Partial cash collect";
-                } else if (type === 'pay' || type === 'expense') {
-                    submitBtn.innerHTML = '<i class="fas fa-arrow-up"></i> Make Payment';
-                    submitBtn.style.backgroundColor = '#ef4444'; 
-                    if(notesInput) notesInput.placeholder = "e.g., Paid for invoice / Supplier payment";
-                } else {
-                    submitBtn.innerHTML = '<i class="fas fa-plus"></i> Save Transaction';
-                    submitBtn.style.backgroundColor = ''; 
-                    if(notesInput) notesInput.placeholder = "Write a brief note...";
-                }
-            }
-
-            // লাইভ ক্যালকুলেটর প্রিভিউ লজিক
-            if (!type || amount <= 0) {
-                previewDiv.style.display = 'none';
-                return;
-            }
-
-            let initialBalance = currentStatus === "You Will Receive" ? currentAmount : -currentAmount;
-            let newBalance = initialBalance;
-
-            // টেমপ্লেট ও ইনপুট টাইপ দুইটাই হ্যান্ডেল করার জন্য কন্ডিশন
-            if (type === 'receive' || type === 'income') {
-                newBalance -= amount; 
-            } else if (type === 'pay' || type === 'expense') {
-                newBalance += amount; 
-            }
-
-            let previewText = "";
-            if (newBalance > 0) {
-                previewText = `New Balance will be: <span style="color:#10b981; font-weight:700;">You Will Receive ৳ ${newBalance.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>`;
-            } else if (newBalance < 0) {
-                previewText = `New Balance will be: <span style="color:#ef4444; font-weight:700;">You Need To Pay ৳ ${Math.abs(newBalance).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}</span>`;
-            } else {
-                previewText = `New Balance will be: <span style="color:#3b82f6; font-weight:700;">Settled (৳ 0.00)</span>`;
-            }
-            
-            previewDiv.style.display = 'block';
-            previewDiv.innerHTML = `<i class="fas fa-calculator" style="color: #4f46e5;"></i> ${previewText}`;
-        }
-
-        if(typeSelect && amountInput) {
-            typeSelect.addEventListener('change', updateFormUI);
-            amountInput.addEventListener('input', updateFormUI);
-            updateFormUI(); // ইনিশিয়াল রান
-        }
-    });
-</script>
+<script src="{% static 'parties/js/party_detail.js' %}?v=6"></script>
 {% endblock %}
