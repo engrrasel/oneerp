@@ -175,6 +175,43 @@ body {
     flex-shrink: 0;
 }
 
+/* ==========================================
+   PROFILE DROPDOWN & LOGOUT FORM
+========================================== */
+
+.topbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+}
+
+.profile-dropdown {
+    position: relative;
+}
+
+.profile-menu a,
+.profile-logout-form {
+    margin: 0;
+}
+
+.profile-logout-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    background: transparent;
+    border: none;
+    color: #dc2626;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.profile-logout-btn:hover {
+    background: rgba(220, 38, 38, 0.08);
+}
+
 /* =========================
    MOBILE
 ========================= */

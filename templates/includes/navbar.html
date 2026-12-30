@@ -57,10 +57,13 @@
 
                 <hr>
 
-                <a href="{% url 'logout' %}">
-                    <i class="fas fa-sign-out-alt"></i>
-                    Logout
-                </a>
+                <form method="post" action="{% url 'logout' %}" class="profile-logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="profile-logout-btn">
+                        <i class="fas fa-sign-out-alt"></i>
+                        Logout
+                    </button>
+                </form>
 
             </div>
 
