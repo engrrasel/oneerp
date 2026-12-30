@@ -1,0 +1,200 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create account — HisabERP{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}?v=9">
+{% endblock %}
+
+{% block auth_content %}
+<section class="auth-shell">
+    <div class="auth-split auth-split--compact">
+        <aside class="auth-brand auth-brand--compact">
+            <div class="auth-brand__badge">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>HisabERP</span>
+            </div>
+            <h1>hishaberp.com</h1>
+            <p>2-minute signed verification, server-synced resend lock, and live password policy.</p>
+            <div class="auth-brand__meta">
+                <span><i class="fa-solid fa-check"></i> 120s TTL</span>
+                <span><i class="fa-solid fa-check"></i> 8+ chars</span>
+            </div>
+        </aside>
+
+        <div class="auth-panel auth-panel--compact">
+            <div class="auth-header auth-header--compact">
+                <h2>Create account</h2>
+                <p>Use your work email to activate access.</p>
+            </div>
+
+            {% if messages %}
+            <div class="auth-alerts">
+                {% for message in messages %}
+                    <div class="auth-alert auth-alert--{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if form.non_field_errors %}
+            <div class="auth-alerts">
+                {% for error in form.non_field_errors %}
+                    <div class="auth-alert auth-alert--error">{{ error }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'register' %}" class="auth-form auth-form--compact" id="register-form" novalidate>
+                {% csrf_token %}
+
+                <div class="auth-field">
+                    <label for="{{ form.email.id_for_label }}">Email <span class="req-star">*</span></label>
+                    {{ form.email }}
+                    {% if form.email.errors %}
+                        <div class="auth-error">{{ form.email.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="auth-field">
+                    <div class="auth-label-row">
+                        <label for="{{ form.password.id_for_label }}">Password <span class="req-star">*</span></label>
+                        <span class="pw-strength-label" id="pw-strength-label">Weak</span>
+                    </div>
+                    <div class="auth-password-wrap">
+                        {{ form.password }}
+                        <button type="button" class="auth-toggle-pw" aria-label="Toggle password visibility">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    <div class="pw-meter" aria-hidden="true">
+                        <div class="pw-meter__bar" id="pw-meter-bar"></div>
+                    </div>
+                    <div class="pw-pills" id="pw-checklist" aria-live="polite">
+                        <span class="pw-pill" data-rule="length">8+</span>
+                        <span class="pw-pill" data-rule="upper">A-Z</span>
+                        <span class="pw-pill" data-rule="lower">a-z</span>
+                        <span class="pw-pill" data-rule="number">0-9</span>
+                        <span class="pw-pill" data-rule="symbol">!@#</span>
+                    </div>
+                    {% if form.password.errors %}
+                        <div class="auth-error">{{ form.password.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="auth-field">
+                    <div class="auth-label-row">
+                        <label for="{{ form.confirm_password.id_for_label }}">Confirm <span class="req-star">*</span></label>
+                        <span class="pw-match-hint" id="pw-match-hint" aria-live="polite"></span>
+                    </div>
+                    <div class="auth-password-wrap">
+                        {{ form.confirm_password }}
+                        <button type="button" class="auth-toggle-pw" aria-label="Toggle password visibility">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                    {% if form.confirm_password.errors %}
+                        <div class="auth-error">{{ form.confirm_password.errors|striptags }}</div>
+                    {% endif %}
+                </div>
+
+                {{ form.website }}
+
+                <button type="submit" class="auth-submit-btn auth-submit-btn--compact">Create Account</button>
+            </form>
+
+            <div class="auth-footer auth-footer--compact">
+                Have an account? <a href="{% url 'login' %}">Sign in</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/auth.js' %}?v=9"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const pwInput = document.getElementById('{{ form.password.id_for_label }}');
+    const confirmInput = document.getElementById('{{ form.confirm_password.id_for_label }}');
+    const checklist = document.getElementById('pw-checklist');
+    const meterBar = document.getElementById('pw-meter-bar');
+    const strengthLabel = document.getElementById('pw-strength-label');
+    const matchHint = document.getElementById('pw-match-hint');
+
+    const rules = {
+        length: (val) => val.length >= 8,
+        upper: (val) => /[A-Z]/.test(val),
+        lower: (val) => /[a-z]/.test(val),
+        number: (val) => /\d/.test(val),
+        symbol: (val) => /[^A-Za-z0-9]/.test(val),
+    };
+
+    const updateRules = () => {
+        if (!pwInput || !checklist) return;
+        const val = pwInput.value || '';
+        let passed = 0;
+
+        Object.entries(rules).forEach(([key, fn]) => {
+            const ok = fn(val);
+            if (ok) passed += 1;
+            const pill = checklist.querySelector(`[data-rule="${key}"]`);
+            if (pill) pill.classList.toggle('is-valid', ok);
+        });
+
+        if (meterBar) meterBar.style.width = `${(passed / 5) * 100}%`;
+        if (!strengthLabel || !meterBar) return;
+
+        meterBar.className = 'pw-meter__bar';
+        strengthLabel.className = 'pw-strength-label';
+
+        if (!val) {
+            strengthLabel.textContent = 'Weak';
+        } else if (passed <= 2) {
+            strengthLabel.textContent = 'Weak';
+            meterBar.classList.add('is-weak');
+            strengthLabel.classList.add('is-weak');
+        } else if (passed <= 4) {
+            strengthLabel.textContent = 'Good';
+            meterBar.classList.add('is-good');
+            strengthLabel.classList.add('is-good');
+        } else {
+            strengthLabel.textContent = 'Strong';
+            meterBar.classList.add('is-strong');
+            strengthLabel.classList.add('is-strong');
+        }
+    };
+
+    const updateMatch = () => {
+        if (!pwInput || !confirmInput || !matchHint) return;
+        const pw = pwInput.value || '';
+        const cpw = confirmInput.value || '';
+        if (!cpw) {
+            matchHint.textContent = '';
+            matchHint.className = 'pw-match-hint';
+            return;
+        }
+        if (pw === cpw) {
+            matchHint.textContent = 'Matched';
+            matchHint.className = 'pw-match-hint is-match';
+        } else {
+            matchHint.textContent = 'Mismatch';
+            matchHint.className = 'pw-match-hint is-mismatch';
+        }
+    };
+
+    if (pwInput) {
+        pwInput.addEventListener('input', () => {
+            updateRules();
+            updateMatch();
+        });
+    }
+    if (confirmInput) {
+        confirmInput.addEventListener('input', updateMatch);
+    }
+
+    updateRules();
+    updateMatch();
+});
+</script>
+{% endblock %}

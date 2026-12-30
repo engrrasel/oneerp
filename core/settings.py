@@ -52,15 +52,13 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'user_accounts',
-    'expenses', 
-    'transactions',   
-    'dashboard', 
+    'expenses',
+    'transactions',
+    'dashboard',
     'wallets',
     'profiles.apps.ProfilesConfig',
     'parties',
     'django.contrib.humanize',
-
-
 ]
 
 MIDDLEWARE = [
@@ -104,6 +102,15 @@ DATABASES = {
 }
 
 
+# Cache (used for verification resend cooldown)
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+        'LOCATION': 'oneerp-local-cache',
+    }
+}
+
+
 # Password validation
 # https://docs.djangoproject.com/en/6.0/ref/settings/#auth-password-validators
 
@@ -113,12 +120,18 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {
+            'min_length': 8,
+        },
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',
     },
     {
         'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator',
+    },
+    {
+        'NAME': 'user_accounts.validators.StandardPasswordValidator',
     },
 ]
 
@@ -148,8 +161,21 @@ MEDIA_URL = '/media/'
 
 MEDIA_ROOT = BASE_DIR / 'media'
 
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# Authentication & Email Verification
 LOGIN_URL = 'login'
-
 LOGIN_REDIRECT_URL = 'dashboard'
-
 LOGOUT_REDIRECT_URL = 'login'
+
+AUTHENTICATION_BACKENDS = [
+    'user_accounts.backends.EmailBackend',
+    'django.contrib.auth.backends.ModelBackend',
+]
+
+EMAIL_VERIFICATION_TIMEOUT = 120  # 2 minutes
+
+# Dev-এ টার্মিনালে লিংক দেখতে:
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = 'noreply@oneerp.local'

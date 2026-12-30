@@ -21,14 +21,17 @@
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=3">
-    <link rel="stylesheet" href="{% static 'css/sidebar.css' %}?v=3">
-    <link rel="stylesheet" href="{% static 'css/navbar.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/base.css' %}?v=4">
+    {% if request.user.is_authenticated %}
+        <link rel="stylesheet" href="{% static 'css/sidebar.css' %}?v=4">
+        <link rel="stylesheet" href="{% static 'css/navbar.css' %}?v=4">
+    {% endif %}
 
     {% block extra_css %}{% endblock %}
 </head>
 
-<body>
+<body class="{% block body_class %}{% if request.user.is_authenticated %}app-shell{% else %}auth-shell{% endif %}{% endblock %}">
+{% if request.user.is_authenticated %}
 <div class="layout">
 
     {% include 'includes/sidebar.html' %}
@@ -75,8 +78,13 @@
 
 <div id="overlay" class="sidebar-overlay"></div>
 
-<script src="{% static 'js/sidebar.js' %}?v=3"></script>
-<script src="{% static 'js/messages.js' %}?v=3"></script>
+<script src="{% static 'js/sidebar.js' %}?v=4"></script>
+<script src="{% static 'js/messages.js' %}?v=4"></script>
+{% else %}
+<div class="auth-layout">
+    {% block auth_content %}{% endblock %}
+</div>
+{% endif %}
 
 {% block extra_js %}{% endblock %}
 </body>

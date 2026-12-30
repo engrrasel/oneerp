@@ -1,0 +1,149 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Verify email — HisabERP{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/auth.css' %}?v=9">
+{% endblock %}
+
+{% block auth_content %}
+<section class="auth-shell">
+    <div class="auth-split auth-split--compact">
+        <aside class="auth-brand auth-brand--compact">
+            <div class="auth-brand__badge">
+                <i class="fa-solid fa-envelope-circle-check"></i>
+                <span>HisabERP</span>
+            </div>
+            <h1>hishaberp.com</h1>
+            <p>Check your inbox and click the signed link before it expires.</p>
+            <div class="auth-brand__meta">
+                <span><i class="fa-solid fa-clock"></i> 120s TTL</span>
+                <span><i class="fa-solid fa-lock"></i> Cooldown Sync</span>
+            </div>
+        </aside>
+
+        <div class="auth-panel auth-panel--compact">
+            <div class="auth-header auth-header--compact">
+                <h2>Verify your email</h2>
+                <p>
+                    Link sent{% if email %} to <strong>{{ email }}</strong>{% endif %}.
+                    <span
+                        id="verify-countdown-wrap"
+                        class="auth-countdown"
+                        data-seconds="{{ expires_seconds|default:120 }}"
+                        data-email="{{ email|default:'' }}">
+                        Expires in <strong id="verify-countdown">{{ expires_seconds|default:120 }}s</strong>.
+                    </span>
+                </p>
+            </div>
+
+            {% if messages %}
+            <div class="auth-alerts">
+                {% for message in messages %}
+                    <div class="auth-alert auth-alert--{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'resend_verification' %}" class="auth-form auth-form--compact" id="resend-form">
+                {% csrf_token %}
+                <div class="auth-field">
+                    <label for="resend_email">Email <span class="req-star">*</span></label>
+                    <input
+                        id="resend_email"
+                        type="email"
+                        name="email"
+                        value="{{ email }}"
+                        placeholder="name@hishaberp.com"
+                        required>
+                </div>
+                <button type="submit" class="auth-submit-btn auth-submit-btn--compact" id="resend-submit-btn" disabled>
+                    Resend verification link
+                </button>
+            </form>
+
+            <div class="auth-footer auth-footer--compact">
+                Already verified? <a href="{% url 'login' %}">Sign in</a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/auth.js' %}?v=9"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const wrap = document.getElementById('verify-countdown-wrap');
+    const display = document.getElementById('verify-countdown');
+    const resendBtn = document.getElementById('resend-submit-btn');
+    const resendForm = document.getElementById('resend-form');
+    const emailInput = document.getElementById('resend_email');
+    if (!wrap || !display || !resendBtn || !resendForm) return;
+
+    const ttl = Math.max(1, parseInt(wrap.dataset.seconds || '120', 10));
+    const getKey = (email) => 'hishaberp_verify_deadline_' + (email || 'default').trim().toLowerCase();
+
+    let currentEmail = (emailInput?.value || wrap.dataset.email || 'default').trim().toLowerCase();
+    const serverRemaining = parseInt('{{ resend_remaining|default:0 }}', 10);
+    let deadline = serverRemaining > 0
+        ? Date.now() + serverRemaining * 1000
+        : parseInt(sessionStorage.getItem(getKey(currentEmail)) || '0', 10);
+
+    if (!deadline || deadline <= Date.now()) {
+        deadline = Date.now() + ttl * 1000;
+    }
+    sessionStorage.setItem(getKey(currentEmail), String(deadline));
+
+    const formatTime = (sec) => {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${sec}s`;
+    };
+
+    const tick = () => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        display.textContent = formatTime(remaining);
+
+        if (remaining > 0) {
+            resendBtn.disabled = true;
+            resendBtn.classList.remove('auth-submit-btn--urgent');
+            if (remaining <= 20) {
+                wrap.classList.add('auth-countdown--warning');
+            }
+        } else {
+            wrap.classList.remove('auth-countdown--warning');
+            wrap.classList.add('auth-countdown--expired');
+            wrap.innerHTML = 'Verification link <strong>expired</strong>. Resend below.';
+
+            resendBtn.disabled = false;
+            resendBtn.classList.add('auth-submit-btn--urgent');
+            clearInterval(timer);
+        }
+    };
+
+    if (emailInput) {
+        emailInput.addEventListener('change', () => {
+            currentEmail = (emailInput.value || 'default').trim().toLowerCase();
+            const saved = parseInt(sessionStorage.getItem(getKey(currentEmail)) || '0', 10);
+            deadline = saved > Date.now() ? saved : Date.now() + ttl * 1000;
+            sessionStorage.setItem(getKey(currentEmail), String(deadline));
+            tick();
+        });
+    }
+
+    resendForm.addEventListener('submit', (e) => {
+        const remaining = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+        if (remaining > 0) {
+            e.preventDefault();
+            return;
+        }
+        sessionStorage.setItem(getKey(currentEmail), String(Date.now() + ttl * 1000));
+    });
+
+    tick();
+    const timer = setInterval(tick, 1000);
+});
+</script>
+{% endblock %}
