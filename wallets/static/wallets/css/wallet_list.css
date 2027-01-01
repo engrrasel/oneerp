@@ -610,9 +610,19 @@
         box-shadow: none;
     }
 
-    .mobile-wallet-name {
+    .mobile-wallet-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding-right: 54px;
+    }
+
+    .mobile-wallet-card .mobile-wallet-name {
         margin-top: 0;
-        padding-right: 78px;
+        padding-right: 0;
+        flex: 1 1 auto;
+        min-width: 0;
         font-size: 16px;
         font-weight: 700;
         color: var(--text);
@@ -620,6 +630,20 @@
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    .mobile-wallet-card .wallet-actions {
+        flex: 0 0 auto;
+        gap: 6px;
+    }
+
+    .mobile-wallet-card .edit-btn,
+    .mobile-wallet-card .delete-btn,
+    .mobile-wallet-card .restore-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        font-size: 12px;
     }
 
     .mobile-wallet-balance {
@@ -638,10 +662,17 @@
         border-top: 1px solid #f1f5f9;
         font-size: 12px;
         color: var(--muted);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 8px !important;
+    }
+
+    .mobile-wallet-opening > span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     /* Quick Transfer on mobile */
@@ -667,7 +698,7 @@
     .form-control,
     .form-select {
         height: 46px;
-        font-size: 16px; /* iOS auto-zoom প্রতিরোধে */
+        font-size: 16px;
     }
 
     .btn-transfer {
@@ -687,5 +718,23 @@
 
     .empty-box i {
         font-size: 36px;
+    }
+
+    .mobile-wallet-card .mobile-wallet-actions {
+        display: inline-flex !important;
+        align-items: center !important;
+        flex-shrink: 0 !important;
+        gap: 6px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+    }
+
+    .mobile-wallet-card .edit-btn,
+    .mobile-wallet-card .delete-btn,
+    .mobile-wallet-card .restore-btn {
+        width: 32px !important;
+        height: 32px !important;
+        border-radius: 9px !important;
+        font-size: 12.5px !important;
     }
 }

@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}?v={{ APP_VERSION }}">
 {% endblock %}
 
 {% block content %}
@@ -153,8 +153,25 @@
                         </div>
                         {% endif %}
                         <div class="mobile-wallet-opening">
-                            <span>Opening</span>
-                            <strong>{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.opening_balance|floatformat:2 }}</strong>
+                            <span>Opening: <strong>{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.opening_balance|floatformat:2 }}</strong></span>
+                            <div class="wallet-actions mobile-wallet-actions" onclick="event.stopPropagation();">
+                                {% if status == 'archived' %}
+                                <a href="{% url 'wallet_restore' wallet.id %}?next={{ request.get_full_path|urlencode }}" class="restore-btn" title="Restore">
+                                    <i class="fas fa-rotate-left"></i>
+                                </a>
+                                {% else %}
+                                <a href="{% url 'wallet_edit' wallet.id %}" class="edit-btn" title="Edit">
+                                    <i class="fas fa-pen"></i>
+                                </a>
+                                <form method="POST" action="{% url 'wallet_delete' wallet.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="delete-btn" title="Archive" onclick="return confirm('Archive this wallet?');">
+                                        <i class="fas fa-box-archive"></i>
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
                         </div>
                     </div>
                     {% empty %}
@@ -261,140 +278,5 @@
 {{ personal_wallets_json|json_script:"personal-wallets-data" }}
 {{ business_wallets_json|json_script:"business-wallets-data" }}
 {{ transfer_draft|json_script:"transfer-draft-data" }}
-<script>
-    const personalEl = document.getElementById("personal-wallets-data");
-    const businessEl = document.getElementById("business-wallets-data");
-    const draftEl = document.getElementById("transfer-draft-data");
-
-    window.personalWallets = personalEl ? JSON.parse(personalEl.textContent) : [];
-    window.businessWallets = businessEl ? JSON.parse(businessEl.textContent) : [];
-    window.transferDraft = draftEl ? JSON.parse(draftEl.textContent) : null;
-</script>
-<script src="{% static 'wallets/js/wallet_list.js' %}?v=3"></script>
-<script>
-(function () {
-    const form = document.getElementById("quick_transfer_form");
-    const typeSelect = document.getElementById("transfer_type");
-    const fromSelect = document.getElementById("send_from");
-    const toSelect = document.getElementById("send_to");
-    const currencySelect = document.getElementById("transfer_currency");
-    const rateGroup = document.getElementById("exchange_rate_group");
-    const rateInput = document.getElementById("exchange_rate");
-    const amountInput = document.getElementById("transfer_amount");
-    const noteInput = document.getElementById("transfer_note");
-    const balanceEl = document.getElementById("from_balance");
-    const secRow = document.getElementById("from_secondary_row");
-    const secBalEl = document.getElementById("from_secondary_balance");
-    if (!fromSelect || !currencySelect) return;
-
-    const DRAFT_KEY = "wallet_quick_transfer_draft_v1";
-
-    const allWallets = [
-        ...(window.personalWallets || []),
-        ...(window.businessWallets || []),
-    ];
-    const walletMap = Object.fromEntries(allWallets.map((w) => [String(w.id), w]));
-
-    function getActiveDraft() {
-        if (window.transferDraft) {
-            return window.transferDraft;
-        }
-        try {
-            const raw = sessionStorage.getItem(DRAFT_KEY);
-            return raw ? JSON.parse(raw) : null;
-        } catch (e) {
-            return null;
-        }
-    }
-
-    function saveDraftToSession() {
-        try {
-            const payload = {
-                transfer_type: typeSelect ? typeSelect.value : "pp",
-                send_from: fromSelect ? fromSelect.value : "",
-                send_to: toSelect ? toSelect.value : "",
-                transfer_currency: currencySelect ? currencySelect.value : "",
-                exchange_rate: rateInput ? rateInput.value : "",
-                amount: amountInput ? amountInput.value : "",
-                note: noteInput ? noteInput.value : "",
-            };
-            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-        } catch (e) {}
-    }
-
-    function syncCurrencyOptions(preferredCurrency) {
-        const fromW = walletMap[fromSelect.value];
-        const toW = walletMap[toSelect ? toSelect.value : ""];
-        const prev = preferredCurrency || currencySelect.value;
-
-        currencySelect.innerHTML = "";
-        if (!fromW) {
-            currencySelect.add(new Option("BDT", "BDT"));
-            if (rateGroup) rateGroup.style.display = "none";
-            if (secRow) secRow.style.display = "none";
-            return;
-        }
-
-        const primary = (fromW.primary_currency || "BDT").toUpperCase();
-        const secondary = fromW.secondary_currency ? String(fromW.secondary_currency).toUpperCase() : "";
-
-        currencySelect.add(new Option(`${primary} (Primary)`, primary));
-        if (secondary && secondary !== primary) {
-            currencySelect.add(new Option(`${secondary} (Secondary)`, secondary));
-        }
-
-        if (prev && Array.from(currencySelect.options).some((o) => o.value === prev)) {
-            currencySelect.value = prev;
-        }
-
-        const selectedCurr = currencySelect.value;
-        const toPrimary = toW ? (toW.primary_currency || "BDT").toUpperCase() : primary;
-        if (rateGroup) {
-            rateGroup.style.display = (toW && selectedCurr !== toPrimary) ? "" : "none";
-        }
-
-        if (balanceEl) {
-            const sym = fromW.primary_currency_symbol || primary;
-            balanceEl.textContent = `${sym} ${Number(fromW.balance || 0).toFixed(2)}`;
-        }
-
-        if (secRow && secBalEl) {
-            if (secondary && secondary !== primary) {
-                const secSym = fromW.secondary_currency_symbol || secondary;
-                secBalEl.textContent = `${secSym} ${Number(fromW.secondary_balance || 0).toFixed(2)}`;
-                secRow.style.display = "";
-            } else {
-                secRow.style.display = "none";
-            }
-        }
-    }
-
-    const initialDraft = getActiveDraft();
-    if (initialDraft) {
-        if (typeSelect && initialDraft.transfer_type) typeSelect.value = initialDraft.transfer_type;
-        if (fromSelect && initialDraft.send_from) fromSelect.value = initialDraft.send_from;
-        if (toSelect && initialDraft.send_to) toSelect.value = initialDraft.send_to;
-        if (rateInput && initialDraft.exchange_rate) rateInput.value = initialDraft.exchange_rate;
-        if (amountInput && initialDraft.amount) amountInput.value = initialDraft.amount;
-        if (noteInput && initialDraft.note) noteInput.value = initialDraft.note;
-    }
-
-    if (form) {
-        form.addEventListener("submit", saveDraftToSession);
-        form.addEventListener("input", saveDraftToSession);
-        form.addEventListener("change", saveDraftToSession);
-    }
-
-    fromSelect.addEventListener("change", () => setTimeout(() => syncCurrencyOptions(), 0));
-    if (toSelect) toSelect.addEventListener("change", () => syncCurrencyOptions());
-    currencySelect.addEventListener("change", () => syncCurrencyOptions());
-
-    setTimeout(() => {
-        syncCurrencyOptions(initialDraft ? initialDraft.transfer_currency : "");
-        if (!window.transferDraft) {
-            try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
-        }
-    }, 30);
-})();
-</script>
+<script src="{% static 'wallets/js/wallet_list.js' %}?v={{ APP_VERSION }}"></script>
 {% endblock %}
