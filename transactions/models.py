@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.db import models
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -51,6 +53,11 @@ class Transaction(models.Model):
     transaction_type = models.CharField(
         max_length=10,
         choices=TRANSACTION_TYPES
+    )
+
+    currency = models.CharField(
+        max_length=3,
+        default='BDT'
     )
 
     amount = models.DecimalField(
@@ -117,6 +124,14 @@ class Transaction(models.Model):
             '-id'
         ]
 
+    def _resolve_currency(self):
+        code = (self.currency or '').strip().upper()
+        if code:
+            return code
+        if self.wallet_id and getattr(self.wallet, 'primary_currency', None):
+            return (self.wallet.primary_currency or 'BDT').strip().upper()
+        return 'BDT'
+
     def clean(self):
 
         if not self.category_id:
@@ -165,21 +180,39 @@ class Transaction(models.Model):
                 }
             )
 
-        if self.transaction_type == 'expense':
+        curr = self._resolve_currency()
 
-            wallet_balance = self.wallet.current_balance
+        if self.transaction_type == 'expense' and not self.is_deleted:
+            if hasattr(self.wallet, 'balance_for_currency'):
+                wallet_balance = self.wallet.balance_for_currency(curr)
+            else:
+                wallet_balance = self.wallet.current_balance
 
-            if self.amount > wallet_balance:
+            # Existing transaction edit করলে আগের প্রভাবটুকু বাদ দিয়ে যাচাই
+            if self.pk:
+                try:
+                    prev = Transaction.objects.get(pk=self.pk)
+                    if not prev.is_deleted and prev.wallet_id == self.wallet_id:
+                        prev_curr = (prev.currency or self.wallet.primary_currency or 'BDT').upper()
+                        if prev_curr == curr:
+                            if prev.transaction_type == 'expense':
+                                wallet_balance += prev.amount
+                            elif prev.transaction_type == 'income':
+                                wallet_balance -= prev.amount
+                except Transaction.DoesNotExist:
+                    pass
 
+            if Decimal(str(self.amount)) > Decimal(str(wallet_balance)):
                 raise ValidationError({
                     'amount': (
-                        f'Insufficient balance. '
+                        f'Insufficient {curr} balance. '
                         f'Available balance: {wallet_balance}'
                     )
                 })
 
     def save(self, *args, **kwargs):
 
+        self.currency = self._resolve_currency()
         self.full_clean()
 
         super().save(*args, **kwargs)
@@ -206,7 +239,7 @@ class Transaction(models.Model):
             f"{party} | "
             f"{self.get_transaction_type_display()} | "
             f"{self.wallet.name} | "
-            f"{self.amount}"
+            f"{self.currency} {self.amount}"
         )
 
 

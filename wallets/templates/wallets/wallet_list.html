@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}?v=4">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_list.css' %}?v=5">
 {% endblock %}
 
 {% block content %}
@@ -32,6 +32,21 @@
                 <h3>৳ {{ total_balance|floatformat:2 }}</h3>
             </div>
         </div>
+
+        {% if totals_by_currency %}
+        <div class="col-12 col-xl-6">
+            <div class="stat-card">
+                <span>Balances by Currency</span>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    {% for code, amount in totals_by_currency.items %}
+                        <span class="badge bg-light text-dark border px-3 py-2 fw-semibold">
+                            {{ code }}: {{ amount|floatformat:2 }}
+                        </span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
     </div>
 
     <div class="row g-4">
@@ -64,6 +79,16 @@
                                     <div class="wallet-icon">
                                         <i class="fas fa-wallet"></i>
                                     </div>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="badge bg-secondary-subtle text-dark border">
+                                            {{ wallet.primary_currency|default:'BDT' }}
+                                        </span>
+                                        {% if wallet.is_dual_currency and wallet.secondary_currency %}
+                                        <span class="badge bg-primary-subtle text-primary border">
+                                            +{{ wallet.secondary_currency }}
+                                        </span>
+                                        {% endif %}
+                                    </div>
                                     <div class="wallet-actions">
                                         {% if status == 'archived' %}
                                         <a href="{% url 'wallet_restore' wallet.id %}?next={{ request.get_full_path|urlencode }}" class="restore-btn" onclick="event.stopPropagation();">
@@ -86,10 +111,17 @@
 
                                 <div class="wallet-name">{{ wallet.name }}</div>
                                 <div class="wallet-label">Current Balance</div>
-                                <div class="wallet-balance">৳ {{ wallet.current_balance|floatformat:2 }}</div>
+                                <div class="wallet-balance">
+                                    {{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.current_balance|floatformat:2 }}
+                                </div>
+                                {% if wallet.is_dual_currency and wallet.secondary_currency %}
+                                <div class="small text-muted mb-2">
+                                    Secondary: {{ wallet.secondary_currency_symbol|default:wallet.secondary_currency }} {{ wallet.secondary_current_balance|floatformat:2 }}
+                                </div>
+                                {% endif %}
                                 <div class="wallet-footer">
                                     Opening Balance
-                                    <span>৳ {{ wallet.opening_balance|floatformat:2 }}</span>
+                                    <span>{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.opening_balance|floatformat:2 }}</span>
                                 </div>
                             </div>
                         </div>
@@ -112,10 +144,17 @@
                             {% if wallet.wallet_group == 'business' %}Business{% else %}Personal{% endif %}
                         </div>
                         <div class="mobile-wallet-name">{{ wallet.name }}</div>
-                        <div class="mobile-wallet-balance">৳ {{ wallet.current_balance|floatformat:2 }}</div>
+                        <div class="mobile-wallet-balance">
+                            {{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.current_balance|floatformat:2 }}
+                        </div>
+                        {% if wallet.is_dual_currency and wallet.secondary_currency %}
+                        <div class="small text-muted">
+                            {{ wallet.secondary_currency_symbol|default:wallet.secondary_currency }} {{ wallet.secondary_current_balance|floatformat:2 }}
+                        </div>
+                        {% endif %}
                         <div class="mobile-wallet-opening">
                             <span>Opening</span>
-                            <strong>৳ {{ wallet.opening_balance|floatformat:2 }}</strong>
+                            <strong>{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.opening_balance|floatformat:2 }}</strong>
                         </div>
                     </div>
                     {% empty %}
@@ -132,16 +171,16 @@
         <div class="col-lg-3">
             <div class="transfer-card">
                 <h5>Quick Transfer</h5>
-                <form method="POST" action="{% url 'transfer_add' %}">
+                <form method="POST" action="{% url 'transfer_add' %}" id="quick_transfer_form">
                     {% csrf_token %}
 
                     <div class="mb-3">
                         <label class="form-label">Transfer Type</label>
                         <select id="transfer_type" name="transfer_type" class="form-select">
-                            <option value="pp">Personal → Personal</option>
-                            <option value="pb">Personal → Business</option>
-                            <option value="bb">Business → Business</option>
-                            <option value="bp">Business → Personal</option>
+                            <option value="pp" {% if transfer_draft.transfer_type == 'pp' %}selected{% endif %}>Personal → Personal</option>
+                            <option value="pb" {% if transfer_draft.transfer_type == 'pb' %}selected{% endif %}>Personal → Business</option>
+                            <option value="bb" {% if transfer_draft.transfer_type == 'bb' %}selected{% endif %}>Business → Business</option>
+                            <option value="bp" {% if transfer_draft.transfer_type == 'bp' %}selected{% endif %}>Business → Personal</option>
                         </select>
                     </div>
 
@@ -150,7 +189,9 @@
                         <select id="send_from" name="send_from" class="form-select" required>
                             <option value="">Select Wallet</option>
                             {% for wallet in wallets %}
-                            <option value="{{ wallet.id }}">{{ wallet.name }}</option>
+                            <option value="{{ wallet.id }}" {% if transfer_draft.send_from == wallet.id|stringformat:"s" %}selected{% endif %}>
+                                {{ wallet.name }} ({{ wallet.primary_currency|default:'BDT' }})
+                            </option>
                             {% endfor %}
                         </select>
                     </div>
@@ -161,8 +202,12 @@
                             <strong id="from_account_no">-</strong>
                         </div>
                         <div class="wallet-info-row">
-                            <span>Balance</span>
+                            <span>Primary Balance</span>
                             <strong id="from_balance">৳0.00</strong>
+                        </div>
+                        <div class="wallet-info-row" id="from_secondary_row" style="display:none;">
+                            <span>Secondary Balance</span>
+                            <strong id="from_secondary_balance">-</strong>
                         </div>
                     </div>
 
@@ -171,14 +216,33 @@
                         <select id="send_to" name="send_to" class="form-select" required>
                             <option value="">Select Wallet</option>
                             {% for wallet in wallets %}
-                            <option value="{{ wallet.id }}">{{ wallet.name }} | {{ wallet.account_number }} | ৳{{ wallet.current_balance|floatformat:2 }}</option>
+                            <option value="{{ wallet.id }}" {% if transfer_draft.send_to == wallet.id|stringformat:"s" %}selected{% endif %}>
+                                {{ wallet.name }} | {{ wallet.account_number }} | {{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }}{{ wallet.current_balance|floatformat:2 }}
+                            </option>
                             {% endfor %}
                         </select>
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">Currency</label>
+                        <select id="transfer_currency" name="transfer_currency" class="form-select" required>
+                            <option value="BDT">BDT</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3" id="exchange_rate_group" style="display:none;">
+                        <label class="form-label">Exchange Rate (Optional)</label>
+                        <input type="number" id="exchange_rate" name="exchange_rate" class="form-control" placeholder="e.g. 120.50" step="any" min="0.000001" value="{{ transfer_draft.exchange_rate|default:'' }}">
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">Amount</label>
-                        <input type="number" name="amount" class="form-control" placeholder="Enter amount" step="any" min="0.01" required>
+                        <input type="number" id="transfer_amount" name="amount" class="form-control" placeholder="Enter amount" step="any" min="0.01" value="{{ transfer_draft.amount|default:'' }}" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Note (Optional)</label>
+                        <input type="text" id="transfer_note" name="note" class="form-control" placeholder="Transfer note" value="{{ transfer_draft.note|default:'' }}">
                     </div>
 
                     <button type="submit" class="btn-transfer">Send Money</button>
@@ -196,12 +260,141 @@
 {% block extra_js %}
 {{ personal_wallets_json|json_script:"personal-wallets-data" }}
 {{ business_wallets_json|json_script:"business-wallets-data" }}
+{{ transfer_draft|json_script:"transfer-draft-data" }}
 <script>
     const personalEl = document.getElementById("personal-wallets-data");
     const businessEl = document.getElementById("business-wallets-data");
+    const draftEl = document.getElementById("transfer-draft-data");
 
     window.personalWallets = personalEl ? JSON.parse(personalEl.textContent) : [];
     window.businessWallets = businessEl ? JSON.parse(businessEl.textContent) : [];
+    window.transferDraft = draftEl ? JSON.parse(draftEl.textContent) : null;
 </script>
-<script src="{% static 'wallets/js/wallet_list.js' %}?v=2"></script>
+<script src="{% static 'wallets/js/wallet_list.js' %}?v=3"></script>
+<script>
+(function () {
+    const form = document.getElementById("quick_transfer_form");
+    const typeSelect = document.getElementById("transfer_type");
+    const fromSelect = document.getElementById("send_from");
+    const toSelect = document.getElementById("send_to");
+    const currencySelect = document.getElementById("transfer_currency");
+    const rateGroup = document.getElementById("exchange_rate_group");
+    const rateInput = document.getElementById("exchange_rate");
+    const amountInput = document.getElementById("transfer_amount");
+    const noteInput = document.getElementById("transfer_note");
+    const balanceEl = document.getElementById("from_balance");
+    const secRow = document.getElementById("from_secondary_row");
+    const secBalEl = document.getElementById("from_secondary_balance");
+    if (!fromSelect || !currencySelect) return;
+
+    const DRAFT_KEY = "wallet_quick_transfer_draft_v1";
+
+    const allWallets = [
+        ...(window.personalWallets || []),
+        ...(window.businessWallets || []),
+    ];
+    const walletMap = Object.fromEntries(allWallets.map((w) => [String(w.id), w]));
+
+    function getActiveDraft() {
+        if (window.transferDraft) {
+            return window.transferDraft;
+        }
+        try {
+            const raw = sessionStorage.getItem(DRAFT_KEY);
+            return raw ? JSON.parse(raw) : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function saveDraftToSession() {
+        try {
+            const payload = {
+                transfer_type: typeSelect ? typeSelect.value : "pp",
+                send_from: fromSelect ? fromSelect.value : "",
+                send_to: toSelect ? toSelect.value : "",
+                transfer_currency: currencySelect ? currencySelect.value : "",
+                exchange_rate: rateInput ? rateInput.value : "",
+                amount: amountInput ? amountInput.value : "",
+                note: noteInput ? noteInput.value : "",
+            };
+            sessionStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+        } catch (e) {}
+    }
+
+    function syncCurrencyOptions(preferredCurrency) {
+        const fromW = walletMap[fromSelect.value];
+        const toW = walletMap[toSelect ? toSelect.value : ""];
+        const prev = preferredCurrency || currencySelect.value;
+
+        currencySelect.innerHTML = "";
+        if (!fromW) {
+            currencySelect.add(new Option("BDT", "BDT"));
+            if (rateGroup) rateGroup.style.display = "none";
+            if (secRow) secRow.style.display = "none";
+            return;
+        }
+
+        const primary = (fromW.primary_currency || "BDT").toUpperCase();
+        const secondary = fromW.secondary_currency ? String(fromW.secondary_currency).toUpperCase() : "";
+
+        currencySelect.add(new Option(`${primary} (Primary)`, primary));
+        if (secondary && secondary !== primary) {
+            currencySelect.add(new Option(`${secondary} (Secondary)`, secondary));
+        }
+
+        if (prev && Array.from(currencySelect.options).some((o) => o.value === prev)) {
+            currencySelect.value = prev;
+        }
+
+        const selectedCurr = currencySelect.value;
+        const toPrimary = toW ? (toW.primary_currency || "BDT").toUpperCase() : primary;
+        if (rateGroup) {
+            rateGroup.style.display = (toW && selectedCurr !== toPrimary) ? "" : "none";
+        }
+
+        if (balanceEl) {
+            const sym = fromW.primary_currency_symbol || primary;
+            balanceEl.textContent = `${sym} ${Number(fromW.balance || 0).toFixed(2)}`;
+        }
+
+        if (secRow && secBalEl) {
+            if (secondary && secondary !== primary) {
+                const secSym = fromW.secondary_currency_symbol || secondary;
+                secBalEl.textContent = `${secSym} ${Number(fromW.secondary_balance || 0).toFixed(2)}`;
+                secRow.style.display = "";
+            } else {
+                secRow.style.display = "none";
+            }
+        }
+    }
+
+    const initialDraft = getActiveDraft();
+    if (initialDraft) {
+        if (typeSelect && initialDraft.transfer_type) typeSelect.value = initialDraft.transfer_type;
+        if (fromSelect && initialDraft.send_from) fromSelect.value = initialDraft.send_from;
+        if (toSelect && initialDraft.send_to) toSelect.value = initialDraft.send_to;
+        if (rateInput && initialDraft.exchange_rate) rateInput.value = initialDraft.exchange_rate;
+        if (amountInput && initialDraft.amount) amountInput.value = initialDraft.amount;
+        if (noteInput && initialDraft.note) noteInput.value = initialDraft.note;
+    }
+
+    if (form) {
+        form.addEventListener("submit", saveDraftToSession);
+        form.addEventListener("input", saveDraftToSession);
+        form.addEventListener("change", saveDraftToSession);
+    }
+
+    fromSelect.addEventListener("change", () => setTimeout(() => syncCurrencyOptions(), 0));
+    if (toSelect) toSelect.addEventListener("change", () => syncCurrencyOptions());
+    currencySelect.addEventListener("change", () => syncCurrencyOptions());
+
+    setTimeout(() => {
+        syncCurrencyOptions(initialDraft ? initialDraft.transfer_currency : "");
+        if (!window.transferDraft) {
+            try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {}
+        }
+    }, 30);
+})();
+</script>
 {% endblock %}

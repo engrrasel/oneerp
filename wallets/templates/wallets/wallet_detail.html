@@ -8,20 +8,6 @@ Wallet Details - {{ wallet.name }}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'wallets/css/wallet_detail.css' %}">
-<style>
-    /* টেবিল ও ব্যাজের জন্য কাস্টম স্টাইল */
-    .history-card { background: white; padding: 24px; border-radius: 12px; margin-top: 25px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
-    .table-responsive { margin-top: 15px; }
-    .table-custom { width: 100%; border-collapse: collapse; text-align: left; }
-    .table-custom th { padding: 12px; border-bottom: 2px solid #f3f4f6; color: #4b5563; font-weight: 600; font-size: 14px; }
-    .table-custom td { padding: 14px 12px; border-bottom: 1px solid #f3f4f6; font-size: 14px; color: #1f2937; vertical-align: middle; }
-    .badge-income { background: #d1fae5; color: #065f46; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-    .badge-expense { background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 600; }
-    .party-link { color: #4f46e5; text-decoration: none; font-weight: 500; }
-    .party-link:hover { text-decoration: underline; }
-    .text-amount-in { color: #10b981; font-weight: 600; }
-    .text-amount-out { color: #ef4444; font-weight: 600; }
-</style>
 {% endblock %}
 
 {% block content %}
@@ -32,6 +18,13 @@ Wallet Details - {{ wallet.name }}
 </div>
 
 <div class="wallet-detail-container">
+
+    <div class="detail-topbar">
+        <a href="{% url 'wallet_list' %}" class="btn-back-wallet">
+            <i class="fas fa-arrow-left"></i>
+            <span>Back to Wallets</span>
+        </a>
+    </div>
 
     <div class="wallet-hero">
         <button type="button" class="info-btn" onclick="showAccountInfo()">
@@ -48,8 +41,33 @@ Wallet Details - {{ wallet.name }}
         </div>
 
         <div class="hero-left">
+            <div class="hero-top-meta">
+                <span class="wallet-name-badge">{{ wallet.name }}</span>
+                <div class="currency-pill">
+                    <i class="fas fa-coins"></i>
+                    <span>{{ primary_symbol|default:primary_code }}</span>
+                    {% if wallet.is_dual_currency and wallet.secondary_currency %}
+                        <span>+ {{ secondary_symbol|default:secondary_code }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
             <span class="balance-label">Current Balance</span>
-            <h1>৳ {{ current_balance|floatformat:2|intcomma }}</h1>
+            <div class="balance-row">
+                <h1>{{ primary_symbol|default:primary_code }} {{ current_balance|floatformat:2|intcomma }}</h1>
+
+                {% if wallet.is_dual_currency and wallet.secondary_currency %}
+                <span class="secondary-balance-inline">
+                    {{ secondary_symbol|default:secondary_code }} {{ wallet.secondary_current_balance|floatformat:2|intcomma }}
+                </span>
+                {% endif %}
+            </div>
+
+            {% if wallet.is_dual_currency and wallet.secondary_currency and wallet.exchange_rate %}
+            <div class="secondary-balance-line">
+                Rate: {{ wallet.exchange_rate }}
+            </div>
+            {% endif %}
         </div>
 
         <div class="account-info desktop-info">
@@ -72,21 +90,57 @@ Wallet Details - {{ wallet.name }}
         </div>
     </div>
 
-    <div class="stats-card">
+    {% with p_recv=total_income|default:0|add:primary_transfer_in|default:incoming_transfer p_paid=total_expense|default:0|add:primary_transfer_out|default:outgoing_transfer s_recv=secondary_income|default:0|add:secondary_transfer_in|default:0 s_paid=secondary_expense|default:0|add:secondary_transfer_out|default:0 %}
+    <div class="stats-card stats-two-col">
         <div class="stat-item">
-            <span>Total Income</span>
-            <strong class="income">৳ {{ total_income|floatformat:2|intcomma }}</strong>
+            <span>Total Receive</span>
+            <div class="summary-lines">
+                <strong class="income summary-line">{{ primary_symbol|default:primary_code }} {{ p_recv|floatformat:2|intcomma }}</strong>
+                {% if secondary_code %}
+                <strong class="income summary-line secondary">{{ secondary_symbol|default:secondary_code }} {{ s_recv|floatformat:2|intcomma }}</strong>
+                {% endif %}
+            </div>
         </div>
         <div class="stat-divider"></div>
         <div class="stat-item">
-            <span>Total Expense</span>
-            <strong class="expense">৳ {{ total_expense|floatformat:2|intcomma }}</strong>
+            <span>Total Paid</span>
+            <div class="summary-lines">
+                <strong class="expense summary-line">{{ primary_symbol|default:primary_code }} {{ p_paid|floatformat:2|intcomma }}</strong>
+                {% if secondary_code %}
+                <strong class="expense summary-line secondary">{{ secondary_symbol|default:secondary_code }} {{ s_paid|floatformat:2|intcomma }}</strong>
+                {% endif %}
+            </div>
         </div>
     </div>
+    {% endwith %}
 
     <div class="history-card">
-        <h3><i class="fas fa-history" style="color: #4f46e5; margin-right: 8px;"></i> Wallet Ledger / Statement</h3>
-        
+        <div class="history-header">
+            <h3 class="history-title"><i class="fas fa-history history-icon"></i> Wallet Ledger / Statement</h3>
+            <div class="filter-pills">
+                <a href="?entry_type=all{% if currency_filter %}&currency={{ currency_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="filter-pill {% if entry_filter == 'all' %}active{% endif %}">All</a>
+                <a href="?entry_type=income{% if currency_filter %}&currency={{ currency_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="filter-pill {% if entry_filter == 'income' %}active{% endif %}">Receive</a>
+                <a href="?entry_type=expense{% if currency_filter %}&currency={{ currency_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="filter-pill {% if entry_filter == 'expense' %}active{% endif %}">Paid</a>
+                <a href="?entry_type=transfer{% if currency_filter %}&currency={{ currency_filter }}{% endif %}{% if search_q %}&q={{ search_q|urlencode }}{% endif %}" class="filter-pill {% if entry_filter == 'transfer' %}active{% endif %}">Transfer</a>
+            </div>
+        </div>
+
+        <form method="GET" class="filter-bar">
+            <input type="hidden" name="entry_type" value="{{ entry_filter }}">
+            <select name="currency" class="filter-select">
+                <option value="">All Currencies</option>
+                <option value="{{ primary_code }}" {% if currency_filter == primary_code %}selected{% endif %}>{{ primary_symbol|default:primary_code }}</option>
+                {% if secondary_code %}
+                <option value="{{ secondary_code }}" {% if currency_filter == secondary_code %}selected{% endif %}>{{ secondary_symbol|default:secondary_code }}</option>
+                {% endif %}
+            </select>
+            <input type="text" name="q" class="filter-input" placeholder="Search wallet, ref, note..." value="{{ search_q }}">
+            <button type="submit" class="btn-filter">Filter</button>
+            {% if entry_filter != 'all' or currency_filter or search_q %}
+            <a href="{% url 'wallet_detail' wallet.id %}" class="filter-pill">Reset</a>
+            {% endif %}
+        </form>
+
         <div class="table-responsive">
             <table class="table-custom">
                 <thead>
@@ -95,47 +149,53 @@ Wallet Details - {{ wallet.name }}
                         <th>Reference / Party</th>
                         <th>Invoice No</th>
                         <th>Type</th>
-                        <th style="text-align: right;">Amount</th>
+                        <th class="text-right">Amount</th>
                     </tr>
                 </thead>
                 <tbody>
-                    {% for tx in transactions %}
+                    {% for entry in statement_entries %}
                     <tr>
-                        <td>{{ tx.display_date }}</td>
-                        
+                        <td>{{ entry.date }}</td>
                         <td>
-                            {% if tx.party_name %}
-                                <a href="{% url 'parties:party_detail' tx.party.pk %}" class="party-link">
-                                    <i class="fas fa-user-tie"></i> {{ tx.party_name }}
+                            {% if entry.party_obj %}
+                                <a href="{% url 'parties:party_detail' entry.party_obj.pk %}" class="party-link">
+                                    <i class="fas fa-user-tie"></i> {{ entry.title }}
                                 </a>
-                            {% elif tx.category %}
-                                <span class="text-muted"><i class="fas fa-tags"></i> {{ tx.category.name }}</span>
+                            {% elif entry.counterparty_wallet %}
+                                <a href="{% url 'wallet_detail' entry.counterparty_wallet.id %}" class="party-link">
+                                    <i class="fas fa-right-left"></i> {{ entry.title }}
+                                </a>
                             {% else %}
-                                <span class="text-muted"><i class="fas fa-receipt"></i> Internal Entry</span>
+                                <span class="text-muted"><i class="fas fa-receipt"></i> {{ entry.title }}</span>
+                            {% endif %}
+                            {% if entry.note %}
+                                <div class="small text-muted">{{ entry.note }}</div>
                             {% endif %}
                         </td>
-                        
-                        <td><strong class="text-muted">{{ tx.invoice_no }}</strong></td>
-                        
+                        <td><strong class="text-muted">{{ entry.invoice_no }}</strong></td>
                         <td>
-                            {% if tx.transaction_type == 'income' %}
-                                <span class="badge-income">In (Receive)</span>
-                            {% else %}
-                                <span class="badge-expense">Out (Paid)</span>
+                            <span class="{{ entry.badge_class }}">{{ entry.badge_label }}</span>
+                            {% if entry.direction_label %}
+                                <span class="dir-sub">({{ entry.direction_label }})</span>
                             {% endif %}
                         </td>
-                        
-                        <td style="text-align: right;">
-                            <span class="{% if tx.transaction_type == 'income' %}text-amount-in{% else %}text-amount-out{% endif %}">
-                                {% if tx.transaction_type == 'income' %}+{% else %}-{% endif %} ৳ {{ tx.amount|floatformat:2|intcomma }}
+                        <td class="text-right">
+                            <span class="{{ entry.amount_class }}">
+                                {{ entry.sign }} {{ entry.symbol|default:entry.currency }} {{ entry.amount|floatformat:2|intcomma }}
                             </span>
+                            {% if entry.rate %}
+                                <div class="small text-muted">@ {{ entry.rate }}</div>
+                            {% endif %}
+                            {% if entry.converted_amount %}
+                                <div class="small text-muted">≈ {{ entry.converted_amount|floatformat:2|intcomma }}</div>
+                            {% endif %}
                         </td>
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="5" style="text-align: center; padding: 40px; color: #9ca3af;">
-                            <i class="fas fa-folder-open" style="font-size: 28px; display: block; margin-bottom: 10px;"></i>
-                            No transactions found for this wallet.
+                        <td colspan="5" class="empty-state">
+                            <i class="fas fa-folder-open empty-icon"></i>
+                            No entries found for this wallet.
                         </td>
                     </tr>
                     {% endfor %}
@@ -149,7 +209,10 @@ Wallet Details - {{ wallet.name }}
 <div id="accountModal" class="account-modal">
     <div class="account-modal-content">
         <div class="modal-header">
-            <h3>Account Information</h3>
+            <div>
+                <h3>Account Information</h3>
+                <div class="small text-muted">{{ wallet.name }}</div>
+            </div>
             <button type="button" onclick="hideAccountInfo()">
                 <i class="fas fa-times"></i>
             </button>

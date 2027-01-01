@@ -4,7 +4,9 @@
 {% block title %}Edit Wallet{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'wallets/css/wallet_add.css' %}">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_add.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'wallets/css/wallet_currency.css' %}?v=2">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.bootstrap5.min.css">
 {% endblock %}
 
 {% block content %}
@@ -13,12 +15,27 @@
         <div class="form-header">
             <div>
                 <h2>Edit Wallet</h2>
-                <p>Update wallet details, bank routing info, and active status.</p>
+                <p>Update wallet details, dual-currency settings, bank routing info, and active status.</p>
             </div>
-            <div class="d-flex align-items-center gap-2">
+
+            <div class="form-header-actions">
+                <label class="dual-currency-toggle" for="enableDualCurrency">
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        id="enableDualCurrency"
+                        name="is_dual_currency"
+                        form="walletEditForm"
+                        value="1"
+                        {% if form_data.is_dual_currency %}checked{% endif %}>
+                    <span class="toggle-slider" aria-hidden="true"></span>
+                    <span class="toggle-label">Dual Currency</span>
+                </label>
+
                 <span class="badge bg-light text-dark px-3 py-2">
-                    Current: ৳ {{ wallet.current_balance|default:wallet.opening_balance }}
+                    Current: {{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }} {{ wallet.current_balance|default:wallet.opening_balance }}
                 </span>
+
                 <a href="{% url 'wallet_list' %}" class="btn btn-light btn-sm fw-semibold">
                     <i class="fas fa-arrow-left me-1"></i> Back
                 </a>
@@ -38,7 +55,7 @@
                     id="id_wallet_name"
                     name="name"
                     class="form-control"
-                    value="{{ wallet.name }}"
+                    value="{{ form_data.name|default:wallet.name }}"
                     required>
             </div>
 
@@ -51,7 +68,7 @@
                             type="radio"
                             name="wallet_group"
                             value="personal"
-                            {% if wallet.wallet_group == 'personal' %}checked{% endif %}>
+                            {% if form_data.wallet_group == 'personal' %}checked{% endif %}>
                         <div class="wallet-group-content">
                             <i class="fas fa-user"></i>
                             <div>
@@ -66,7 +83,7 @@
                             type="radio"
                             name="wallet_group"
                             value="business"
-                            {% if wallet.wallet_group == 'business' %}checked{% endif %}>
+                            {% if form_data.wallet_group == 'business' %}checked{% endif %}>
                         <div class="wallet-group-content">
                             <i class="fas fa-briefcase"></i>
                             <div>
@@ -78,37 +95,161 @@
                 </div>
             </div>
 
-            <!-- Wallet Type & Opening Balance -->
+            <!-- Wallet Type, Primary Currency & Opening Balance -->
             <div class="row g-3 mb-4">
-                <div class="col-md-6">
+                <div class="col-md-4">
                     <label for="walletType" class="form-label">Wallet Type</label>
                     <select name="wallet_type" id="walletType" class="form-select">
-                        <option value="cash" {% if wallet.wallet_type == 'cash' %}selected{% endif %}>Cash</option>
-                        <option value="bank" {% if wallet.wallet_type == 'bank' %}selected{% endif %}>Bank</option>
-                        <option value="mobile_banking" {% if wallet.wallet_type == 'mobile_banking' %}selected{% endif %}>Mobile Banking</option>
-                        <option value="card" {% if wallet.wallet_type == 'card' %}selected{% endif %}>Card</option>
+                        <option value="cash" {% if form_data.wallet_type == 'cash' %}selected{% endif %}>Cash</option>
+                        <option value="bank" {% if form_data.wallet_type == 'bank' %}selected{% endif %}>Bank</option>
+                        <option value="mobile_banking" {% if form_data.wallet_type == 'mobile_banking' %}selected{% endif %}>Mobile Banking</option>
+                        <option value="card" {% if form_data.wallet_type == 'card' %}selected{% endif %}>Card</option>
                     </select>
                 </div>
 
-                <div class="col-md-6">
-                    <label for="id_opening_balance" class="form-label">Opening Balance</label>
+                <div class="col-md-4">
+                    <label for="id_primary_currency" class="form-label">
+                        Primary Currency <span class="text-danger">*</span>
+                    </label>
+                    <select name="primary_currency" id="id_primary_currency" class="form-select" required>
+                        {% with p_curr=form_data.primary_currency|default:'BDT' %}
+                            <optgroup label="Popular Currencies">
+                                {% for curr in popular_currencies %}
+                                    <option
+                                        value="{{ curr.code }}"
+                                        data-symbol="{{ curr.symbol }}"
+                                        {% if p_curr == curr.code %}selected{% endif %}>
+                                        {{ curr.code }} — {{ curr.name }} ({{ curr.symbol }})
+                                    </option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="All World Currencies">
+                                {% for curr in other_currencies %}
+                                    <option
+                                        value="{{ curr.code }}"
+                                        data-symbol="{{ curr.symbol }}"
+                                        {% if p_curr == curr.code %}selected{% endif %}>
+                                        {{ curr.code }} — {{ curr.name }} ({{ curr.symbol }})
+                                    </option>
+                                {% endfor %}
+                            </optgroup>
+                            <option value="CUSTOM" data-symbol="" {% if p_curr == 'CUSTOM' %}selected{% endif %}>Other / Custom ISO Code...</option>
+                        {% endwith %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="id_primary_opening_balance" class="form-label">Primary Opening Balance</label>
                     <div class="input-group">
-                        <span class="input-group-text">৳</span>
+                        <span class="input-group-text" id="primarySymbolAddon">{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }}</span>
                         <input
                             type="number"
-                            id="id_opening_balance"
+                            id="id_primary_opening_balance"
                             step="0.01"
                             min="0"
                             name="opening_balance"
                             class="form-control"
-                            value="{{ wallet.opening_balance }}"
+                            value="{{ form_data.primary_opening_balance|default:wallet.opening_balance }}"
                             required>
                     </div>
                 </div>
             </div>
 
+            <!-- Custom Primary Currency Fields -->
+            <div id="customCurrencyFields" class="row g-3 mb-4 {% if form_data.primary_currency != 'CUSTOM' %}d-none{% endif %}">
+                <div class="col-md-6">
+                    <label for="id_custom_currency_code" class="form-label">
+                        Custom Currency Code (ISO 4217) <span class="text-danger">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="id_custom_currency_code"
+                        name="custom_currency_code"
+                        class="form-control text-uppercase"
+                        maxlength="3"
+                        placeholder="e.g. JPY, MYR, QAR"
+                        value="{{ form_data.custom_currency_code|default:'' }}">
+                </div>
+                <div class="col-md-6">
+                    <label for="id_custom_currency_symbol" class="form-label">
+                        Currency Symbol <span class="text-muted small">(Optional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="id_custom_currency_symbol"
+                        name="custom_currency_symbol"
+                        class="form-control"
+                        maxlength="8"
+                        placeholder="e.g. ¥, RM"
+                        value="{{ form_data.custom_currency_symbol|default:'' }}">
+                </div>
+            </div>
+
+            <!-- Secondary Currency Fields -->
+            <div id="secondaryCurrencyFields" class="dual-currency-panel row g-3 mb-4 {% if not form_data.is_dual_currency %}d-none{% endif %}">
+                <div class="col-md-4">
+                    <label for="id_secondary_currency" class="form-label">
+                        Secondary Currency <span class="text-danger">*</span>
+                    </label>
+                    <select name="secondary_currency" id="id_secondary_currency" class="form-select">
+                        {% with s_curr=form_data.secondary_currency|default:'USD' %}
+                            <optgroup label="Popular Currencies">
+                                {% for curr in popular_currencies %}
+                                    <option
+                                        value="{{ curr.code }}"
+                                        data-symbol="{{ curr.symbol }}"
+                                        {% if s_curr == curr.code %}selected{% endif %}>
+                                        {{ curr.code }} — {{ curr.name }} ({{ curr.symbol }})
+                                    </option>
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="All World Currencies">
+                                {% for curr in other_currencies %}
+                                    <option
+                                        value="{{ curr.code }}"
+                                        data-symbol="{{ curr.symbol }}"
+                                        {% if s_curr == curr.code %}selected{% endif %}>
+                                        {{ curr.code }} — {{ curr.name }} ({{ curr.symbol }})
+                                    </option>
+                                {% endfor %}
+                            </optgroup>
+                        {% endwith %}
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="id_secondary_opening_balance" class="form-label">Secondary Opening Balance</label>
+                    <div class="input-group">
+                        <span class="input-group-text" id="secondarySymbolAddon">{{ wallet.secondary_currency_symbol|default:wallet.secondary_currency|default:'$' }}</span>
+                        <input
+                            type="number"
+                            id="id_secondary_opening_balance"
+                            step="0.01"
+                            min="0"
+                            name="secondary_opening_balance"
+                            class="form-control"
+                            value="{{ form_data.secondary_opening_balance|default:'0.00' }}">
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <label for="id_exchange_rate" class="form-label">
+                        Opening Rate <span class="text-muted small">(Optional)</span>
+                    </label>
+                    <input
+                        type="number"
+                        id="id_exchange_rate"
+                        step="0.0001"
+                        min="0"
+                        name="exchange_rate"
+                        class="form-control"
+                        placeholder="e.g. 120.50"
+                        value="{{ form_data.exchange_rate|default:'' }}">
+                </div>
+            </div>
+
             <!-- Bank Information -->
-            <div id="bankFields" class="extra-fields {% if wallet.wallet_type == 'bank' %}is-visible{% endif %}">
+            <div id="bankFields" class="extra-fields {% if form_data.wallet_type == 'bank' %}is-visible{% endif %}">
                 <h5><i class="fas fa-university me-1"></i> Bank Information</h5>
                 <div class="row g-3">
                     <div class="col-md-6">
@@ -118,7 +259,7 @@
                             id="id_bank_name"
                             name="bank_name"
                             class="form-control"
-                            value="{{ wallet.bank_name }}">
+                            value="{{ form_data.bank_name|default:wallet.bank_name }}">
                     </div>
 
                     <div class="col-md-6">
@@ -128,7 +269,7 @@
                             id="id_account_number"
                             name="account_number"
                             class="form-control"
-                            value="{{ wallet.account_number }}">
+                            value="{{ form_data.account_number|default:wallet.account_number }}">
                     </div>
 
                     <div class="col-md-6">
@@ -138,7 +279,7 @@
                             id="id_district"
                             name="district"
                             class="form-control"
-                            value="{{ wallet.district }}">
+                            value="{{ form_data.district|default:wallet.district }}">
                     </div>
 
                     <div class="col-md-6">
@@ -148,7 +289,7 @@
                             id="id_branch_name"
                             name="branch_name"
                             class="form-control"
-                            value="{{ wallet.branch_name }}">
+                            value="{{ form_data.branch_name|default:wallet.branch_name }}">
                     </div>
 
                     <div class="col-md-6">
@@ -158,7 +299,7 @@
                             id="id_routing_number"
                             name="routing_number"
                             class="form-control"
-                            value="{{ wallet.routing_number }}">
+                            value="{{ form_data.routing_number|default:wallet.routing_number }}">
                     </div>
 
                     <div class="col-md-6">
@@ -168,13 +309,13 @@
                             id="id_account_name"
                             name="account_name"
                             class="form-control"
-                            value="{{ wallet.account_name }}">
+                            value="{{ form_data.account_name|default:wallet.account_name }}">
                     </div>
                 </div>
             </div>
 
             <!-- Mobile Banking Information -->
-            <div id="mobileFields" class="extra-fields {% if wallet.wallet_type == 'mobile_banking' %}is-visible{% endif %}">
+            <div id="mobileFields" class="extra-fields {% if form_data.wallet_type == 'mobile_banking' %}is-visible{% endif %}">
                 <h5><i class="fas fa-mobile-alt me-1"></i> Mobile Banking Information</h5>
                 <label for="id_mobile_number" class="form-label">Mobile Number</label>
                 <input
@@ -182,7 +323,7 @@
                     id="id_mobile_number"
                     name="mobile_number"
                     class="form-control"
-                    value="{{ wallet.mobile_number }}">
+                    value="{{ form_data.mobile_number|default:wallet.mobile_number }}">
             </div>
 
             <!-- Active Status -->
@@ -214,5 +355,7 @@
 {% endblock %}
 
 {% block extra_js %}
-<script src="{% static 'wallets/js/wallet_add.js' %}"></script>
+<script src="{% static 'wallets/js/wallet_add.js' %}?v=7"></script>
+<script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
+<script src="{% static 'wallets/js/wallet_currency.js' %}?v=2"></script>
 {% endblock %}
