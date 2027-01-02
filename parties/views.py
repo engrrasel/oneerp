@@ -1,10 +1,11 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-
 from django.views.decorators.http import require_POST
 
 from .forms import PartyForm, TransactionForm
@@ -15,7 +16,6 @@ from transactions.models import (
     TransactionHistory,
 )
 
-from django.http import JsonResponse
 
 def calculate_party_summary(party):
     """Calculate party receivable/payable balance and active transactions."""
@@ -223,8 +223,6 @@ def transaction_delete(request, pk):
 
     party_pk = transaction_obj.party.pk
 
-    # Use QuerySet.update() to bypass full_clean() / clean() validation on delete.
-    # Wallet.current_balance is a computed @property excluding is_deleted=True rows.
     update_fields = {
         'is_deleted': True,
         'deleted_at': timezone.now(),
@@ -278,15 +276,20 @@ def party_list(request):
 def party_create(request):
     """Create a new party."""
     if request.method == 'POST':
-        form = PartyForm(request.POST)
+        form = PartyForm(request.POST, user=request.user)
         if form.is_valid():
             party = form.save(commit=False)
             party.user = request.user
-            party.save()
-            messages.success(request, 'Party created successfully.')
-            return redirect('parties:party_list')
+            try:
+                with transaction.atomic():
+                    party.save()
+            except IntegrityError:
+                form.add_error('phone', 'এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।')
+            else:
+                messages.success(request, 'Party created successfully.')
+                return redirect('parties:party_list')
     else:
-        form = PartyForm()
+        form = PartyForm(user=request.user)
 
     return render(request, 'parties/party_add.html', {'form': form, 'action': 'Create'})
 
@@ -296,13 +299,18 @@ def party_update(request, pk):
     """Update an existing party profile."""
     party = get_object_or_404(Party, pk=pk, user=request.user)
     if request.method == 'POST':
-        form = PartyForm(request.POST, instance=party)
+        form = PartyForm(request.POST, instance=party, user=request.user)
         if form.is_valid():
-            form.save()
-            messages.success(request, 'Party updated successfully.')
-            return redirect('parties:party_detail', pk=party.pk)
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:
+                form.add_error('phone', 'এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।')
+            else:
+                messages.success(request, 'Party updated successfully.')
+                return redirect('parties:party_detail', pk=party.pk)
     else:
-        form = PartyForm(instance=party)
+        form = PartyForm(instance=party, user=request.user)
 
     return render(request, 'parties/party_add.html', {'form': form, 'party': party, 'action': 'Update'})
 
@@ -346,17 +354,53 @@ def transaction_history(request, pk):
     return render(request, 'parties/transaction_history.html', context)
 
 
+@login_required
+def party_lookup_by_phone(request):
+    """AJAX lookup to check if a party already exists for the current user by phone."""
+    phone = (request.GET.get('phone') or '').strip()
+    exclude_pk = request.GET.get('exclude_pk')
+
+    if not phone:
+        return JsonResponse({'found': False})
+
+    qs = Party.objects.filter(user=request.user, phone=phone)
+    if exclude_pk and exclude_pk.isdigit():
+        qs = qs.exclude(pk=int(exclude_pk))
+
+    party = qs.first()
+    if not party:
+        return JsonResponse({'found': False})
+
+    summary = calculate_party_summary(party)
+
+    return JsonResponse({
+        'found': True,
+        'id': party.id,
+        'name': party.name,
+        'role': party.get_role_display(),
+        'phone': party.phone,
+        'email': party.email,
+        'status': summary['status'],
+        'status_amount': str(summary['status_amount']),
+        'detail_url': reverse('parties:party_detail', args=[party.pk]),
+    })
 
 
 @login_required
 @require_POST
 def quick_party_create(request):
-    name = (request.POST.get('name') or '').strip()
+    name = ' '.join((request.POST.get('name') or '').split())
     phone = (request.POST.get('phone') or '').strip()
     party_type = (request.POST.get('party_type') or 'customer').strip()
 
     if not name:
         return JsonResponse({'ok': False, 'error': 'Name is required.'}, status=400)
+
+    if phone and Party.objects.filter(user=request.user, phone=phone).exists():
+        return JsonResponse(
+            {'ok': False, 'error': 'এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।'},
+            status=400,
+        )
 
     party_kwargs = {
         'user': request.user,
@@ -370,10 +414,13 @@ def quick_party_create(request):
     if 'is_active' in model_fields:
         party_kwargs['is_active'] = True
 
-    party = Party.objects.create(**party_kwargs)
+    try:
+        with transaction.atomic():
+            party = Party.objects.create(**party_kwargs)
+    except IntegrityError:
+        return JsonResponse(
+            {'ok': False, 'error': 'এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।'},
+            status=400,
+        )
+
     return JsonResponse({'ok': True, 'id': party.id, 'name': party.name})
-
-
-
-
-

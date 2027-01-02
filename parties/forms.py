@@ -2,17 +2,18 @@ from django import forms
 from django.utils import timezone
 from .models import Party
 from transactions.models import Transaction
-from wallets.models import Wallet  # ওয়ালেট মডেলটি ইম্পোর্ট করা হলো
+from wallets.models import Wallet  # ওয়ালেট মডেলটি ইম্পোর্ট করা হলো
 from expenses.models import Category
+
 
 class PartyForm(forms.ModelForm):
 
     class Meta:
         model = Party
         fields = [
+            'phone',
             'role',
             'name',
-            'phone',
             'email',
             'address',
             'opening_balance',
@@ -29,14 +30,41 @@ class PartyForm(forms.ModelForm):
         }
 
     def __init__(self, *args, **kwargs):
+        self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
 
-        # লুপ ব্যবহার করে সব ফিল্ডে একসাথে 'form-control' ক্লাস দেওয়া হয়েছে
+        # লুপ ব্যবহার করে সব ফিল্ডে একসাথে 'form-control' ক্লাস দেওয়া হয়েছে
         for field_name, field in self.fields.items():
             if field_name not in ['address', 'notes']:  # এগুলো উইজেটেই ডিফাইন করা আছে
                 field.widget.attrs.update({'class': 'form-control'})
-        
+
+        phone_attrs = {
+            'type': 'tel',
+            'inputmode': 'tel',
+            'autocomplete': 'tel',
+        }
+        if not self.instance.pk:
+            phone_attrs['autofocus'] = 'autofocus'
+
+        self.fields['phone'].widget.attrs.update(phone_attrs)
         self.fields['opening_balance'].widget.attrs.update({'placeholder': '0.00'})
+
+    def clean_phone(self):
+        phone = (self.cleaned_data.get('phone') or '').strip()
+        user = self.user or getattr(self.instance, 'user', None)
+
+        if not phone or not user:
+            return phone
+
+        qs = Party.objects.filter(user=user, phone=phone)
+        if self.instance and self.instance.pk:
+            qs = qs.exclude(pk=self.instance.pk)
+
+        if qs.exists():
+            raise forms.ValidationError('এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।')
+
+        return phone
+
 
 class TransactionForm(forms.ModelForm):
 

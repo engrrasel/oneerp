@@ -60,4 +60,5 @@ urlpatterns = [
         name='transaction_history'
     ),
 
+    path('lookup-phone/', views.party_lookup_by_phone, name='party_lookup_phone'),
 ]

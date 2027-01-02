@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q, UniqueConstraint
 
 
 class Party(models.Model):
@@ -74,6 +75,15 @@ class Party(models.Model):
 
     class Meta:
         ordering = ['name']
+        constraints = [
+            # ফোন নম্বর ফাঁকা না হলে একই ইউজারের অধীনে ডুপ্লিকেট ফোন ব্লক করবে
+            UniqueConstraint(
+                'user',
+                'phone',
+                condition=~Q(phone=''),
+                name='unique_party_user_phone_nonempty',
+            ),
+        ]
 
     def __str__(self):
         return self.name
