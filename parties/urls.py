@@ -19,10 +19,16 @@ urlpatterns = [
     ),
 
     path(
-    '<int:pk>/',
-    views.party_detail,
-    name='party_detail'
-),
+        'quick-create/',
+        views.quick_party_create,
+        name='quick_party_create'
+    ),
+
+    path(
+        '<int:pk>/',
+        views.party_detail,
+        name='party_detail'
+    ),
 
     path(
         '<int:pk>/edit/',
@@ -37,9 +43,9 @@ urlpatterns = [
     ),
 
     path(
-    'transactions/<int:pk>/edit/',
-    views.transaction_update,
-    name='transaction_update'
+        'transactions/<int:pk>/edit/',
+        views.transaction_update,
+        name='transaction_update'
     ),
 
     path(
@@ -49,9 +55,9 @@ urlpatterns = [
     ),
 
     path(
-    'transactions/<int:pk>/history/',
-    views.transaction_history,
-    name='transaction_history'
-),
+        'transactions/<int:pk>/history/',
+        views.transaction_history,
+        name='transaction_history'
+    ),
 
 ]

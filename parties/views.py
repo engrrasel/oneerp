@@ -5,6 +5,8 @@ from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
+from django.views.decorators.http import require_POST
+
 from .forms import PartyForm, TransactionForm
 from .models import Party
 from transactions.models import (
@@ -13,6 +15,7 @@ from transactions.models import (
     TransactionHistory,
 )
 
+from django.http import JsonResponse
 
 def calculate_party_summary(party):
     """Calculate party receivable/payable balance and active transactions."""
@@ -341,3 +344,36 @@ def transaction_history(request, pk):
     }
 
     return render(request, 'parties/transaction_history.html', context)
+
+
+
+
+@login_required
+@require_POST
+def quick_party_create(request):
+    name = (request.POST.get('name') or '').strip()
+    phone = (request.POST.get('phone') or '').strip()
+    party_type = (request.POST.get('party_type') or 'customer').strip()
+
+    if not name:
+        return JsonResponse({'ok': False, 'error': 'Name is required.'}, status=400)
+
+    party_kwargs = {
+        'user': request.user,
+        'name': name,
+    }
+    model_fields = {f.name for f in Party._meta.fields}
+    if 'phone' in model_fields:
+        party_kwargs['phone'] = phone
+    if 'party_type' in model_fields:
+        party_kwargs['party_type'] = party_type
+    if 'is_active' in model_fields:
+        party_kwargs['is_active'] = True
+
+    party = Party.objects.create(**party_kwargs)
+    return JsonResponse({'ok': True, 'id': party.id, 'name': party.name})
+
+
+
+
+
