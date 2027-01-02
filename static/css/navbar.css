@@ -1,5 +1,6 @@
 .topbar {
-    height: 70px;
+    height: 96px;
+    width: 100%;
 
     display: flex;
     align-items: center;
@@ -8,8 +9,42 @@
     padding: 0 24px;
 
     background: #fff;
-
     border-bottom: 1px solid #e5e7eb;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.topbar-brand {
+    color: #0f172a;
+    font-size: 1.05rem;
+    padding: 4px 10px;
+    border-radius: 10px;
+    white-space: nowrap;
+    margin-right: 170px;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.topbar-brand:hover {
+    color: #2563eb;
+    background: #eff6ff;
+}
+
+.topbar .brand-logo,
+.navbar-brand-logo {
+    height: 84px;
+    max-height: 90px;
+    width: auto;
+    max-width: 520px;
+    object-fit: contain;
+    display: block;
+    flex-shrink: 0;
+    transform: scale(2.05);
+    transform-origin: left center;
 }
 
 .page-title {
@@ -19,6 +54,7 @@
 }
 
 .topbar-right {
+    margin-left: auto;
     display: flex;
     align-items: center;
 }
@@ -35,11 +71,9 @@
     gap: 12px;
 
     padding: 8px 12px;
-
     border-radius: 14px;
 
     cursor: pointer;
-
     transition: .2s;
 }
 
@@ -51,17 +85,25 @@
     width: 42px;
     height: 42px;
 
+    border-radius: 50%;
+    overflow: hidden;
+
     display: flex;
     align-items: center;
     justify-content: center;
-
-    border-radius: 50%;
 
     background: #2563eb;
     color: #fff;
 
     font-weight: 700;
     font-size: 15px;
+    flex-shrink: 0;
+}
+
+.profile-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .profile-info {
@@ -81,31 +123,28 @@
 
 .profile-menu {
     position: absolute;
-
     top: calc(100% + 10px);
     right: 0;
 
     width: 220px;
 
     background: #fff;
-
     border: 1px solid #e5e7eb;
     border-radius: 16px;
 
-    box-shadow:
-        0 20px 40px rgba(0,0,0,.08);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, .08);
 
     opacity: 0;
     visibility: hidden;
-
     transform: translateY(10px);
 
     transition: all .25s ease;
-
     z-index: 9999;
 }
 
-.profile-dropdown:hover .profile-menu {
+.profile-dropdown:hover .profile-menu,
+.profile-dropdown.open .profile-menu,
+.profile-dropdown:focus-within .profile-menu {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
@@ -117,9 +156,7 @@
     gap: 12px;
 
     padding: 12px 16px;
-
     text-decoration: none;
-
     color: #374151;
 
     transition: .2s;
@@ -135,76 +172,43 @@
     margin: 6px 0;
 }
 
-.profile-avatar {
-    width: 42px;
-    height: 42px;
-
-    border-radius: 50%;
-
-    overflow: hidden;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    background: #2563eb;
-    color: #fff;
-    font-weight: 700;
+.mobile-menu-btn {
+    display: none;
+    border: none;
+    background: none;
+    font-size: 22px;
+    color: #111827;
+    cursor: pointer;
 }
 
-.profile-avatar img {
-    width: 100%;
-    height: 100%;
-
-    object-fit: cover;
-}
-
-.topbar {
-    height: 70px;
-
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-
-    width: 100%;
-
-    padding: 0 24px;
-
-    background: #fff;
-
-    border-bottom: 1px solid #e5e7eb;
-}
-
-.topbar-right {
-    margin-left: auto;
-
-    display: flex;
-    align-items: center;
-}
-
-.mobile-menu-btn{
-    display:none;
-    border:none;
-    background:none;
-    font-size:22px;
-    color:#111827;
-    cursor:pointer;
-}
-
-@media(max-width:768px){
-
-    .mobile-menu-btn{
-        display:flex;
-        align-items:center;
-        justify-content:center;
+@media (max-width: 768px) {
+    .topbar {
+        height: 86px;
+        padding: 0 14px;
+        justify-content: space-between;
     }
 
-    .topbar{
-        justify-content:space-between !important;
+    .mobile-menu-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    .profile-info{
-        display:none;
+    .topbar-brand {
+        font-size: 0.95rem;
+        padding: 4px 6px;
+        margin-right: 75px;
     }
 
+    .topbar .brand-logo,
+    .navbar-brand-logo {
+        height: 70px;
+        max-height: 76px;
+        max-width: 340px;
+        transform: scale(1.65);
+    }
+
+    .profile-info {
+        display: none;
+    }
 }

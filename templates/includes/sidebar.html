@@ -1,10 +1,9 @@
-
 <aside class="sidebar" id="sidebar">
 
     <div class="brand">
 
         <span class="brand-text">
-            Expense Tracker
+            HishabERP
         </span>
 
         <div
@@ -39,79 +38,79 @@
 
         <li class="flyout-menu">
 
-    <a
-        href="javascript:void(0)"
-        class="nav-item {% if active_tab == 'wallets' or active_tab == 'transactions' %}active{% endif %}">
+            <a
+                href="javascript:void(0)"
+                class="nav-item {% if active_tab == 'wallets' or active_tab == 'transactions' %}active{% endif %}">
 
-        <i class="fas fa-building-columns"></i>
+                <i class="fas fa-building-columns"></i>
 
-        <span>Accounts</span>
+                <span>Accounts</span>
 
-        <i class="fas fa-chevron-right arrow"></i>
+                <i class="fas fa-chevron-right arrow"></i>
 
-    </a>
+            </a>
 
-    <ul class="flyout-submenu">
+            <ul class="flyout-submenu">
 
                 <li>
+                    <a
+                        href="{% url 'wallet_list' %}"
+                        class="{% if active_tab == 'wallets' %}active{% endif %}">
+                        Dashboard
+                    </a>
+                </li>
+
+                <li>
+                    <a
+                        href="{% url 'wallet_list' %}"
+                        class="{% if active_tab == 'wallets' %}active{% endif %}">
+                        Wallets
+                    </a>
+                </li>
+
+                <li>
+                    <a
+                        href="{% url 'transaction_list' %}"
+                        class="{% if active_tab == 'transactions' %}active{% endif %}">
+                        Transactions
+                    </a>
+                </li>
+
+            </ul>
+
+        </li>
+
+        <li class="flyout-menu">
+
             <a
-                href="{% url 'wallet_list' %}"
-                class="{% if active_tab == 'wallets' %}active{% endif %}">
-                Dashboard
+                href="javascript:void(0)"
+                class="nav-item {% if active_tab == 'parties' %}active{% endif %}">
+
+                <i class="fas fa-users"></i>
+
+                <span>Parties</span>
+
+                <i class="fas fa-chevron-right arrow"></i>
+
             </a>
+
+            <ul class="flyout-submenu">
+
+                <li>
+                    <a href="{% url 'parties:party_list' %}">
+                        All Parties
+                    </a>
+                </li>
+
+                <li>
+                    <a href="{% url 'parties:party_create' %}">
+                        Add Party
+                    </a>
+                </li>
+
+            </ul>
+
         </li>
-
-        <li>
-            <a
-                href="{% url 'wallet_list' %}"
-                class="{% if active_tab == 'wallets' %}active{% endif %}">
-                Wallets
-            </a>
-        </li>
-
-        <li>
-            <a
-                href="{% url 'transaction_list' %}"
-                class="{% if active_tab == 'transactions' %}active{% endif %}">
-                Transactions
-            </a>
-        </li>
-
-    </ul>
-
-</li>
-
-<li class="flyout-menu">
-
-    <a
-        href="javascript:void(0)"
-        class="nav-item {% if active_tab == 'parties' %}active{% endif %}">
-
-        <i class="fas fa-users"></i>
-
-        <span>Parties</span>
-
-        <i class="fas fa-chevron-right arrow"></i>
-
-    </a>
-
-    <ul class="flyout-submenu">
-
-        <li>
-            <a href="{% url 'parties:party_list' %}">
-                All Parties
-            </a>
-        </li>
-
-        <li>
-            <a href="{% url 'parties:party_create' %}">
-                Add Party
-            </a>
-        </li>
-
-    </ul>
-
-</li>
 
         <!-- Categories -->
 
@@ -148,5 +147,9 @@
         </li>
 
     </ul>
+
+    <div class="sidebar-footer" title="Version {{ APP_VERSION }}">
+        <span class="sidebar-version">V-{{ APP_VERSION }}</span>
+    </div>
 
 </aside>

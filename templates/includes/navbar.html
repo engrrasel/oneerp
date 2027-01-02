@@ -1,13 +1,21 @@
+{% load static %}
+
 <div class="topbar">
 
-    <button
-        type="button"
-        id="mobileMenuBtn"
-        class="mobile-menu-btn">
+    <div class="topbar-left d-flex align-items-center gap-2">
+        <button
+            type="button"
+            id="mobileMenuBtn"
+            class="mobile-menu-btn">
 
-        <i class="fas fa-bars"></i>
+            <i class="fas fa-bars"></i>
 
-    </button>
+        </button>
+
+        <a href="{% url 'dashboard' %}" class="topbar-brand topbar-brand--logo-only text-decoration-none d-inline-flex align-items-center" aria-label="হিসাব ই আর পি Dashboard">
+            <img src="{% static 'img/logo.png' %}" alt="হিসাব ই আর পি" class="navbar-brand-logo">
+        </a>
+    </div>
 
     <div class="topbar-right">
 
