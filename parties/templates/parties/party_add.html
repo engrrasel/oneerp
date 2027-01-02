@@ -1,115 +1,162 @@
-{% extends 'base.html' %}
-{% load static %}
+document.addEventListener('DOMContentLoaded', function () {
+    const form = document.getElementById('partyForm');
+    if (!form) return;
 
-{% block title %}{% if form.instance.pk %}Edit Party{% else %}Add Party{% endif %}{% endblock %}
+    const submitBtn = document.getElementById('partySubmitBtn');
+    const phoneInput = document.getElementById('id_phone');
+    const resultBox = document.getElementById('partyLookupResult');
+    const lookupUrl = form.dataset.lookupUrl || '';
+    const excludePk = form.dataset.excludePk || '';
 
-{% block extra_css %}
-<link rel="stylesheet" href="{% static 'parties/css/party_add.css' %}?v=2">
-{% endblock %}
+    let debounceTimer = null;
+    let activeController = null;
+    let duplicateDetected = false;
 
-{% block content %}
-<section class="party-add-page">
-    <div class="party-add-card">
-        <div class="party-add-header">
-            <div>
-                <h2>
-                    {% if form.instance.pk %}
-                        Edit Party
-                    {% else %}
-                        Add Party
-                    {% endif %}
-                </h2>
-                <p>
-                    {% if form.instance.pk %}
-                        Update {{ form.instance.name }} details below.
-                    {% else %}
-                        Enter a phone number first to check if the party already exists.
-                    {% endif %}
-                </p>
-            </div>
+    function normalizePhone(rawPhone) {
+        if (!rawPhone) return '';
+        let digits = String(rawPhone).replace(/\D+/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('880') && digits.length === 13) {
+            return '0' + digits.slice(3);
+        }
+        if (digits.length === 10 && digits.startsWith('1')) {
+            return '0' + digits;
+        }
+        return digits;
+    }
 
-            <a href="{% url 'parties:party_list' %}" class="party-back-btn" aria-label="Back to Parties">
-                <i class="fas fa-arrow-left" aria-hidden="true"></i>
-                <span>Back</span>
-            </a>
-        </div>
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
 
-        <form
-            method="post"
-            class="party-add-form"
-            id="partyForm"
-            data-lookup-url="{% url 'parties:party_lookup_phone' %}"
-            data-exclude-pk="{{ form.instance.pk|default:'' }}"
-            novalidate
-        >
-            {% csrf_token %}
+    function setSubmitBlocked(blocked, message) {
+        duplicateDetected = blocked;
+        if (!submitBtn) return;
 
-            {% if form.non_field_errors %}
-                <div class="party-alert-error" role="alert">
-                    {% for error in form.non_field_errors %}
-                        <div>{{ error }}</div>
-                    {% endfor %}
-                </div>
-            {% endif %}
+        submitBtn.disabled = blocked;
+        submitBtn.classList.toggle('is-disabled', blocked);
 
-            <div class="party-add-grid">
-                {% for field in form %}
-                    <div class="party-field {% if field.field.widget.input_type == 'textarea' or field.name == 'address' or field.name == 'notes' %}party-field--full{% endif %} {% if field.field.widget.input_type == 'checkbox' %}party-field--checkbox{% endif %} {% if field.errors %}has-error{% endif %}">
-                        {% if field.field.widget.input_type == 'checkbox' %}
-                            {{ field }}
-                            <label for="{{ field.id_for_label }}">
-                                {{ field.label }}
-                                {% if field.field.required %}
-                                    <span class="req-star" aria-hidden="true">*</span>
-                                {% endif %}
-                            </label>
-                        {% else %}
-                            <label for="{{ field.id_for_label }}">
-                                {{ field.label }}
-                                {% if field.field.required %}
-                                    <span class="req-star" aria-hidden="true">*</span>
-                                {% endif %}
-                            </label>
-                            {{ field }}
-                        {% endif %}
+        if (blocked && message) {
+            submitBtn.title = message;
+        } else {
+            submitBtn.removeAttribute('title');
+        }
+    }
 
-                        {% if field.name == 'phone' %}
-                            <div id="partyLookupResult" aria-live="polite"></div>
-                        {% endif %}
+    function renderLookup(data, normalizedPhone) {
+        if (!resultBox) return;
 
-                        {% if field.help_text %}
-                            <small class="party-help">{{ field.help_text|safe }}</small>
-                        {% endif %}
+        if (!normalizedPhone) {
+            resultBox.innerHTML = '';
+            setSubmitBlocked(false);
+            return;
+        }
 
-                        {% if field.errors %}
-                            <div class="party-error" role="alert">
-                                {% for error in field.errors %}
-                                    <span>{{ error }}</span>
-                                {% endfor %}
-                            </div>
-                        {% endif %}
+        if (data && data.found) {
+            const amountText = data.status_amount ? `৳ ${escapeHtml(data.status_amount)}` : '';
+            resultBox.innerHTML = `
+                <div class="party-lookup-box" role="status">
+                    <div class="party-lookup-header">
+                        <div>
+                            <strong>এই নম্বরে Party ইতিমধ্যে আছে:</strong> ${escapeHtml(data.name)}
+                        </div>
+                        <a href="${escapeHtml(data.detail_url)}" class="party-lookup-link">
+                            <i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                            <span>Open Details</span>
+                        </a>
                     </div>
-                {% endfor %}
-            </div>
+                    <div class="party-lookup-meta">
+                        <span>Role: <strong>${escapeHtml(data.role)}</strong></span>
+                        <span>Phone: <strong>${escapeHtml(data.phone)}</strong></span>
+                        <span>Status: <strong>${escapeHtml(data.status)}</strong> ${amountText}</span>
+                    </div>
+                </div>
+            `;
+            setSubmitBlocked(true, 'এই ফোন নম্বর দিয়ে ইতিমধ্যে একটি Party রয়েছে।');
+        } else {
+            resultBox.innerHTML = `
+                <div class="party-lookup-box party-lookup-box--new" role="status">
+                    নতুন নম্বর (${escapeHtml(normalizedPhone)}) — নিচের তথ্য পূরণ করে Party যুক্ত করতে পারেন।
+                </div>
+            `;
+            setSubmitBlocked(false);
+        }
+    }
 
-            <div class="party-add-actions">
-                <a href="{% url 'parties:party_list' %}" class="party-btn-cancel">Cancel</a>
-                <button type="submit" class="party-btn-submit" id="partySubmitBtn">
-                    <i class="fas fa-user-plus" aria-hidden="true"></i>
-                    <span>
-                        {% if form.instance.pk %}
-                            Update Party
-                        {% else %}
-                            Add Party
-                        {% endif %}
-                    </span>
-                </button>
-            </div>
-        </form>
-    </div>
-</section>
-{% endblock %}
+    async function runLookup() {
+        if (!phoneInput || !lookupUrl) return;
+        const normalizedPhone = normalizePhone(phoneInput.value);
 
-{% block extra_js %}
-<script src="{% static 'parties/js/party_add.js' %}?v=1"></script>
-{% endblock %}
+        if (activeController) {
+            activeController.abort();
+        }
+
+        if (!normalizedPhone || normalizedPhone.length < 6) {
+            if (resultBox) resultBox.innerHTML = '';
+            setSubmitBlocked(false);
+            return;
+        }
+
+        activeController = new AbortController();
+        const params = new URLSearchParams({ phone: normalizedPhone });
+        if (excludePk) {
+            params.set('exclude_pk', excludePk);
+        }
+
+        try {
+            const response = await fetch(`${lookupUrl}?${params.toString()}`, {
+                method: 'GET',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                signal: activeController.signal,
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            renderLookup(data, normalizedPhone);
+        } catch (err) {
+            if (err.name !== 'AbortError') {
+                console.error('Phone lookup failed:', err);
+            }
+        }
+    }
+
+    if (phoneInput) {
+        if (!excludePk) {
+            setTimeout(function () {
+                phoneInput.focus();
+                const len = phoneInput.value.length;
+                if (len > 0 && phoneInput.setSelectionRange) {
+                    phoneInput.setSelectionRange(len, len);
+                }
+            }, 50);
+        }
+
+        phoneInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(runLookup, 300);
+        });
+        phoneInput.addEventListener('blur', runLookup);
+
+        if (normalizePhone(phoneInput.value).length >= 6) {
+            runLookup();
+        }
+    }
+
+    form.addEventListener('submit', function (e) {
+        if (duplicateDetected) {
+            e.preventDefault();
+            if (phoneInput) phoneInput.focus();
+            return;
+        }
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-submitting');
+            const label = submitBtn.querySelector('span');
+            if (label) {
+                label.textContent = 'Saving...';
+            }
+        }
+    });
+});

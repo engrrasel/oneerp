@@ -191,26 +191,33 @@
                     <div class="section-label">Party &amp; Reference</div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
-                                <label for="id_party" class="form-label fw-medium mb-0">
-                                    Party <span class="text-muted small">(Optional)</span>
-                                </label>
-                                <button
-                                    type="button"
-                                    class="btn btn-sm btn-outline-primary py-0 px-2"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#quickPartyModal">
-                                    <i class="fas fa-plus"></i> New
-                                </button>
-                            </div>
-                            <select name="party" id="id_party" class="form-select">
+                            <label for="partyPhoneSearch" class="form-label fw-medium mb-1">
+                                Party Search by Phone <span class="text-muted small">(Optional)</span>
+                            </label>
+
+                            <input
+                                type="tel"
+                                id="partyPhoneSearch"
+                                inputmode="tel"
+                                autocomplete="tel"
+                                class="form-control mb-2"
+                                placeholder="Search phone e.g. 017XXXXXXXX">
+
+                            <div id="txPartyLookupResult" class="mb-2" aria-live="polite"></div>
+
+                            <select
+                                name="party"
+                                id="id_party"
+                                class="form-select"
+                                data-lookup-url="{% url 'parties:party_lookup_phone' %}">
                                 <option value="">Select Party (Optional)</option>
                                 {% for party in parties %}
                                     <option
                                         value="{{ party.id }}"
+                                        data-phone="{{ party.phone|default:'' }}"
                                         {% if request.POST.party == party.id|stringformat:"s" %}selected{% endif %}
                                     >
-                                        {{ party.name }}
+                                        {{ party.name }}{% if party.phone %} ({{ party.phone }}){% endif %}
                                     </option>
                                 {% endfor %}
                             </select>
@@ -265,12 +272,12 @@
                 {% csrf_token %}
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" placeholder="e.g. Rahim Store" required>
+                        <label class="form-label">Phone <span class="text-muted small">(Optional)</span></label>
+                        <input type="tel" name="phone" id="quickPartyPhone" inputmode="tel" class="form-control" placeholder="017XXXXXXXX">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Phone <span class="text-muted small">(Optional)</span></label>
-                        <input type="text" name="phone" inputmode="tel" class="form-control" placeholder="017XXXXXXXX">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" id="quickPartyName" class="form-control" placeholder="e.g. Rahim Store" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Type</label>
@@ -295,4 +302,5 @@
 {% block extra_js %}
 <script src="{% static 'js/transaction_add.js' %}"></script>
 <script src="{% static 'js/transaction_form_sync.js' %}"></script>
+<script src="{% static 'js/transaction_party_lookup.js' %}"></script>
 {% endblock %}

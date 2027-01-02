@@ -2,6 +2,8 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q, UniqueConstraint
 
+from .utils import normalize_bd_phone
+
 
 class Party(models.Model):
 
@@ -84,6 +86,11 @@ class Party(models.Model):
                 name='unique_party_user_phone_nonempty',
             ),
         ]
+
+    def save(self, *args, **kwargs):
+        if self.phone:
+            self.phone = normalize_bd_phone(self.phone)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.name
