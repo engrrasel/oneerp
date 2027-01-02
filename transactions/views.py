@@ -21,6 +21,19 @@ from .models import (
 )
 
 
+def _resolve_wallet_currency(wallet, requested_currency):
+    selected_currency = (requested_currency or wallet.primary_currency or '').strip().upper()
+    allowed_currencies = {wallet.primary_currency}
+    if wallet.is_dual_currency and wallet.secondary_currency:
+        allowed_currencies.add(wallet.secondary_currency)
+
+    if selected_currency not in allowed_currencies:
+        raise ValidationError({
+            'currency': 'Selected currency is not supported by this wallet.'
+        })
+    return selected_currency
+
+
 @login_required
 def transaction_list(request):
 
@@ -65,7 +78,6 @@ def deleted_transactions(request):
     )
 
 
-
 @login_required
 def transaction_add(request):
 
@@ -91,11 +103,24 @@ def transaction_add(request):
 
             with db_transaction.atomic():
 
+                wallet = get_object_or_404(
+                    Wallet,
+                    pk=request.POST.get('wallet'),
+                    user=request.user,
+                    is_active=True
+                )
+
+                selected_currency = _resolve_wallet_currency(
+                    wallet,
+                    request.POST.get('currency')
+                )
+
                 transaction = Transaction(
                     user=request.user,
                     created_by=request.user,
                     category_id=request.POST.get('category'),
-                    wallet_id=request.POST.get('wallet'),
+                    wallet=wallet,
+                    currency=selected_currency,
                     party_id=request.POST.get('party') or None,
                     invoice_number=request.POST.get('invoice_number'),
                     transaction_type=request.POST.get('transaction_type'),
@@ -144,6 +169,7 @@ def transaction_add(request):
         }
     )
 
+
 @login_required
 def transaction_edit(request, pk):
 
@@ -190,13 +216,25 @@ def transaction_edit(request, pk):
                     transaction.transaction_date
                 )
 
+                wallet = get_object_or_404(
+                    Wallet,
+                    pk=request.POST.get('wallet'),
+                    user=request.user,
+                    is_active=True
+                )
+
+                selected_currency = _resolve_wallet_currency(
+                    wallet,
+                    request.POST.get('currency')
+                )
+
                 transaction.category_id = request.POST.get(
                     'category'
                 )
 
-                transaction.wallet_id = request.POST.get(
-                    'wallet'
-                )
+                transaction.wallet = wallet
+
+                transaction.currency = selected_currency
 
                 transaction.party_id = request.POST.get(
                     'party'
@@ -301,6 +339,7 @@ def transaction_edit(request, pk):
             'parties': parties,
         }
     )
+
 
 @login_required
 def transaction_delete(request, pk):

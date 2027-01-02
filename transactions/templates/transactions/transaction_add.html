@@ -13,7 +13,7 @@
         <div class="tx-header">
             <div>
                 <h3 class="mb-1 fw-bold text-dark">Add Transaction</h3>
-                <p class="mb-0 text-muted small">Record income or expense with wallet, category, and reference details.</p>
+                <p class="mb-0 text-muted small">Record income or expense with wallet, currency, category, and reference details.</p>
             </div>
             <a href="{% url 'transaction_list' %}" class="btn btn-outline-secondary btn-modern-light">
                 Back to List
@@ -21,24 +21,35 @@
         </div>
 
         <div class="tx-body">
-            <form method="POST" novalidate>
+            <form
+                method="POST"
+                id="transactionForm"
+                data-initial-currency="{{ request.POST.currency|default:'' }}"
+                novalidate>
                 {% csrf_token %}
-        <!-- Transaction Type -->
-        <div class="mb-4">
-            <div class="section-label">Transaction Type</div>
-            <div class="type-toggle" role="group" aria-label="Transaction Type">
-                <button type="button" class="type-btn active-income" data-type="income">
-                    <span>Received</span>
-                </button>
-                <button type="button" class="type-btn" data-type="expense">
-                    <span>Paid</span>
-                </button>
-            </div>
-            <select name="transaction_type" id="id_transaction_type" class="d-none" required>
-                <option value="income" selected>Received</option>
-                <option value="expense">Paid</option>
-            </select>
-        </div>
+
+                <!-- Transaction Type -->
+                <div class="mb-4">
+                    <div class="section-label">Transaction Type</div>
+                    <div class="type-toggle" role="group" aria-label="Transaction Type">
+                        <button
+                            type="button"
+                            class="type-btn {% if request.POST.transaction_type != 'expense' %}active-income{% endif %}"
+                            data-type="income">
+                            <span>Received</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="type-btn {% if request.POST.transaction_type == 'expense' %}active-expense{% endif %}"
+                            data-type="expense">
+                            <span>Paid</span>
+                        </button>
+                    </div>
+                    <select name="transaction_type" id="id_transaction_type" class="d-none" required>
+                        <option value="income" {% if request.POST.transaction_type != 'expense' %}selected{% endif %}>Received</option>
+                        <option value="expense" {% if request.POST.transaction_type == 'expense' %}selected{% endif %}>Paid</option>
+                    </select>
+                </div>
 
                 <!-- Amount & Date -->
                 <div class="mb-4">
@@ -47,7 +58,7 @@
                         <div class="col-md-6">
                             <label for="id_amount" class="form-label fw-medium">Amount <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <span class="input-group-text">৳</span>
+                                <span class="input-group-text" id="amountCurrencySymbol">৳</span>
                                 <input
                                     type="number"
                                     id="id_amount"
@@ -74,7 +85,7 @@
                     </div>
                 </div>
 
-                <!-- Wallet & Category -->
+                <!-- Wallet, Currency & Category -->
                 <div class="mb-4">
                     <div class="section-label">Account &amp; Classification</div>
                     <div class="row g-3">
@@ -88,7 +99,15 @@
                                     data-branch-name=""
                                     data-district=""
                                     data-routing-number=""
-                                    data-balance="0.00">Select Wallet</option>
+                                    data-balance="0.00"
+                                    data-secondary-balance="0.00"
+                                    data-is-dual="0"
+                                    data-primary-code="BDT"
+                                    data-primary-symbol="৳"
+                                    data-secondary-code=""
+                                    data-secondary-symbol=""
+                                    data-rate=""
+                                >Select Wallet</option>
                                 {% for wallet in wallets %}
                                     <option
                                         value="{{ wallet.id }}"
@@ -98,6 +117,13 @@
                                         data-district="{{ wallet.district|default:'' }}"
                                         data-routing-number="{{ wallet.routing_number|default:'' }}"
                                         data-balance="{{ wallet.current_balance|default:'0.00' }}"
+                                        data-secondary-balance="{{ wallet.secondary_current_balance|default:'0.00' }}"
+                                        data-is-dual="{% if wallet.is_dual_currency and wallet.secondary_currency %}1{% else %}0{% endif %}"
+                                        data-primary-code="{{ wallet.primary_currency|default:'BDT' }}"
+                                        data-primary-symbol="{{ wallet.primary_currency_symbol|default:wallet.primary_currency|default:'৳' }}"
+                                        data-secondary-code="{{ wallet.secondary_currency|default:'' }}"
+                                        data-secondary-symbol="{{ wallet.secondary_currency_symbol|default:wallet.secondary_currency|default:'' }}"
+                                        data-rate="{{ wallet.exchange_rate|default:'' }}"
                                         {% if request.POST.wallet == wallet.id|stringformat:"s" %}selected{% endif %}
                                     >
                                         {{ wallet.name }}{% if wallet.account_number %} — {{ wallet.account_number }}{% endif %}
@@ -116,12 +142,34 @@
                                     <div class="text-end text-nowrap">
                                         <div class="small text-muted">Available Balance</div>
                                         <div id="selectedWalletBalance" class="fw-bold text-primary">৳ 0.00</div>
+                                        <div id="selectedWalletSecondaryBalance" class="small text-muted d-none"></div>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div class="col-md-6">
+                            <label for="id_currency" class="form-label fw-medium">Currency <span class="text-danger">*</span></label>
+                            <select name="currency" id="id_currency" class="form-select" required>
+                                <option value="BDT" data-symbol="৳">৳ (BDT)</option>
+                            </select>
+                            <div class="form-text" id="currencyHint">Select a wallet to load its currency.</div>
+
+                            <div class="mt-2 d-none" id="fxRateWrap">
+                                <label for="id_exchange_rate" class="form-label small fw-medium mb-1">Exchange Rate (Optional)</label>
+                                <input
+                                    type="number"
+                                    step="0.0001"
+                                    min="0.0001"
+                                    name="exchange_rate"
+                                    id="id_exchange_rate"
+                                    class="form-control form-control-sm"
+                                    placeholder="e.g. 120.00"
+                                    value="{{ request.POST.exchange_rate|default:'' }}">
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
                             <label for="id_category" class="form-label fw-medium">Category <span class="text-danger">*</span></label>
                             <select name="category" id="id_category" class="form-select" required>
                                 <option value="">Select Category</option>
@@ -143,7 +191,18 @@
                     <div class="section-label">Party &amp; Reference</div>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label for="id_party" class="form-label fw-medium">Party <span class="text-muted small">(Optional)</span></label>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="id_party" class="form-label fw-medium mb-0">
+                                    Party <span class="text-muted small">(Optional)</span>
+                                </label>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-primary py-0 px-2"
+                                    data-bs-toggle="modal"
+                                    data-bs-target="#quickPartyModal">
+                                    <i class="fas fa-plus"></i> New
+                                </button>
+                            </div>
                             <select name="party" id="id_party" class="form-select">
                                 <option value="">Select Party (Optional)</option>
                                 {% for party in parties %}
@@ -193,20 +252,47 @@
         </div>
     </div>
 </div>
+
+<!-- POS-style Quick Add Party / Customer Modal -->
+<div class="modal fade" id="quickPartyModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Quick Add Customer / Party</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="quickPartyForm" data-quick-party-url="{% url 'parties:quick_party_create' %}">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Name <span class="text-danger">*</span></label>
+                        <input type="text" name="name" class="form-control" placeholder="e.g. Rahim Store" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Phone <span class="text-muted small">(Optional)</span></label>
+                        <input type="text" name="phone" inputmode="tel" class="form-control" placeholder="017XXXXXXXX">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Type</label>
+                        <select name="party_type" class="form-select">
+                            <option value="customer" selected>Customer</option>
+                            <option value="supplier">Supplier</option>
+                            <option value="both">Both</option>
+                        </select>
+                    </div>
+                    <div class="alert alert-danger py-2 small d-none" id="quickPartyError"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveQuickPartyBtn">Save &amp; Select</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'js/transaction_add.js' %}"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-    const dateInput = document.getElementById('id_transaction_date');
-    if (dateInput && !dateInput.value) {
-        const now = new Date();
-        const localDate = new Date(now.getTime() - now.getTimezoneOffset() * 60000)
-            .toISOString()
-            .split('T')[0];
-        dateInput.value = localDate;
-    }
-});
-</script>
+<script src="{% static 'js/transaction_form_sync.js' %}"></script>
 {% endblock %}

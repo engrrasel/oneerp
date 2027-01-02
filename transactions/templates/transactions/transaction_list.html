@@ -25,11 +25,80 @@
             </div>
         </div>
 
-        <div class="tx-toolbar">
+        <!-- Totals Summary -->
+        <div class="row g-3 px-4 pt-3" id="txSummaryRow">
+            <div class="col-md-4">
+                <div class="tx-summary-card">
+                    <div class="tx-summary-label">Total Received</div>
+                    <div id="txTotalReceived" class="fs-5 fw-bold text-success mt-2">৳ 0.00</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tx-summary-card">
+                    <div class="tx-summary-label">Total Paid</div>
+                    <div id="txTotalPaid" class="fs-5 fw-bold text-danger mt-2">৳ 0.00</div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="tx-summary-card">
+                    <div class="tx-summary-label">Net Balance</div>
+                    <div class="tx-net-split">
+                        <div class="tx-net-box">
+                            <span class="tx-net-tag">Primary</span>
+                            <div id="txNetPrimary" class="tx-net-value">৳ 0.00</div>
+                        </div>
+                        <div class="tx-net-box">
+                            <span class="tx-net-tag">Foreign</span>
+                            <div id="txNetSecondary" class="tx-net-value tx-net-value--secondary">—</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tx-toolbar flex-wrap gap-2">
             <div class="tx-filter-pills" role="group" aria-label="Filter transactions">
                 <button type="button" class="tx-filter-btn active" data-filter="all">All</button>
                 <button type="button" class="tx-filter-btn" data-filter="income">Received</button>
                 <button type="button" class="tx-filter-btn" data-filter="expense">Paid</button>
+            </div>
+
+            <div class="tx-date-picker" id="txDatePicker">
+                <button
+                    type="button"
+                    class="tx-date-trigger"
+                    id="txDateTrigger"
+                    aria-expanded="false"
+                    aria-controls="txDatePopover">
+                    <i class="fa-regular fa-calendar"></i>
+                    <span id="txDateLabel">Date Range</span>
+                    <i class="fa-solid fa-chevron-down small opacity-75"></i>
+                </button>
+
+                <div class="tx-date-popover d-none" id="txDatePopover" role="dialog" aria-label="Select date range">
+                    <div class="tx-preset-grid">
+                        <button type="button" class="tx-preset-btn" data-preset="today">Today</button>
+                        <button type="button" class="tx-preset-btn" data-preset="7d">Last 7 Days</button>
+                        <button type="button" class="tx-preset-btn" data-preset="month">This Month</button>
+                        <button type="button" class="tx-preset-btn" data-preset="last_month">Last Month</button>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="txDateFrom" class="form-label small text-muted mb-1">From</label>
+                            <input type="date" id="txDateFrom" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-6">
+                            <label for="txDateTo" class="form-label small text-muted mb-1">To</label>
+                            <input type="date" id="txDateTo" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" id="txClearDatesBtn" class="btn btn-sm btn-light border">Clear</button>
+                        <button type="button" id="txApplyDatesBtn" class="btn btn-sm btn-primary">Apply</button>
+                    </div>
+                </div>
             </div>
 
             <div class="tx-search-box">
@@ -58,11 +127,15 @@
                 </thead>
                 <tbody>
                     {% for transaction in transactions %}
+                    {% with curr=transaction.currency|default:'BDT' %}
                     <tr
                         class="tx-row"
                         data-type="{{ transaction.transaction_type }}"
-                        data-search="{{ transaction.transaction_date }} {{ transaction.party.name|default:'' }} {{ transaction.invoice_number|default:'' }} {{ transaction.category.name }} {{ transaction.wallet.name }} {{ transaction.transaction_type }} {{ transaction.amount }}">
-                        <td class="text-nowrap">{{ transaction.transaction_date }}</td>
+                        data-date="{{ transaction.transaction_date|date:'Y-m-d' }}"
+                        data-currency="{{ curr }}"
+                        data-amount="{{ transaction.amount }}"
+                        data-search="{{ transaction.transaction_date }} {{ transaction.party.name|default:'' }} {{ transaction.invoice_number|default:'' }} {{ transaction.category.name }} {{ transaction.wallet.name }} {{ transaction.transaction_type }} {{ curr }} {{ transaction.amount }}">
+                        <td class="text-nowrap">{{ transaction.transaction_date|date:'Y-m-d' }}</td>
                         <td>
                             {% if transaction.party %}
                                 <span class="fw-medium text-dark">{{ transaction.party.name }}</span>
@@ -92,9 +165,13 @@
                         </td>
                         <td class="text-end text-nowrap">
                             {% if transaction.transaction_type == 'income' %}
-                                <span class="tx-amount-income">+ ৳ {{ transaction.amount }}</span>
+                                <span class="tx-amount-income">
+                                    + {% if curr == 'BDT' %}৳{% else %}{{ curr }}{% endif %} {{ transaction.amount }}
+                                </span>
                             {% else %}
-                                <span class="tx-amount-expense">- ৳ {{ transaction.amount }}</span>
+                                <span class="tx-amount-expense">
+                                    - {% if curr == 'BDT' %}৳{% else %}{{ curr }}{% endif %} {{ transaction.amount }}
+                                </span>
                             {% endif %}
                         </td>
                         <td class="text-end">
@@ -126,6 +203,7 @@
                             </div>
                         </td>
                     </tr>
+                    {% endwith %}
                     {% empty %}
                     <tr>
                         <td colspan="8" class="tx-empty-state">
@@ -138,7 +216,7 @@
                     <tr id="txFilterEmptyRow" class="d-none">
                         <td colspan="8" class="tx-empty-state">
                             <div class="fw-semibold text-dark mb-1">No matching transactions</div>
-                            <div class="small">Try changing the type filter or search keyword.</div>
+                            <div class="small">Try changing the type filter, date range, or search keyword.</div>
                         </td>
                     </tr>
                 </tbody>
